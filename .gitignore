@@ -5,3 +5,4 @@ __pycache__/
 .pytest_cache/
 asystent/oferty/*
 !asystent/oferty/.gitkeep
+.zainstalowane

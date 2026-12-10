@@ -5,11 +5,11 @@ set -u
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d)
 trap 'rm -rf "$T"; [ -n "${SRV:-}" ] && kill "$SRV" 2>/dev/null' EXIT
-cp "$REPO"/instaluj.sh "$REPO"/stop.sh "$REPO"/usun.sh "$REPO"/.env.example "$REPO"/compose.yaml "$T"/
+cp "$REPO"/instaluj.sh "$REPO"/odinstaluj.sh "$REPO"/stop.sh "$REPO"/usun.sh "$REPO"/.env.example "$REPO"/compose.yaml "$T"/
 fail=0
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
 
-for f in instaluj.sh stop.sh usun.sh; do check "składnia $f" "bash -n '$T/$f'"; done
+for f in instaluj.sh odinstaluj.sh stop.sh usun.sh; do check "składnia $f" "bash -n '$T/$f'"; done
 if command -v shellcheck >/dev/null; then check "shellcheck" "shellcheck -S warning '$T'/instaluj.sh '$T'/stop.sh '$T'/usun.sh"; fi
 
 out=$(cd "$T" && FAM_RAM_GB=16 ./instaluj.sh --etap 1 2>&1)
@@ -42,6 +42,27 @@ sed -i '' 's/^OMLX_PORT=.*/OMLX_PORT=8081/' "$T2/.env"
 (cd "$T2" && HOME="$T2" FAM_ODPOWIEDZ=n ./instaluj.sh --etap 4 >/dev/null 2>&1)
 check "OMLX_PORT z .env nie jest nadpisywany" "grep -q '^OMLX_PORT=8081$' '$T2/.env'"
 rm -rf "$T2"
+
+# odinstaluj.sh: usuwa tylko to, co zapisał instalator, i tylko po „t”
+T3=$(mktemp -d); cp "$T"/odinstaluj.sh "$T"/compose.yaml "$T3"/
+przygotuj() {  # $1: czy instalator zapisał opencode i Dockera w śladzie
+  rm -rf "$T3/dom" "$T3/.env" "$T3/.zainstalowane"; mkdir -p "$T3/dom/.local/bin"
+  echo '#!/bin/sh' > "$T3/dom/.local/bin/opencode"; echo "OMLX_API_KEY=k" > "$T3/.env"
+  [ "$1" = slad ] && printf 'opencode=zainstalowany\ndocker_app=strona\n' > "$T3/.zainstalowane"
+  return 0
+}
+przygotuj slad
+out=$(cd "$T3" && HOME="$T3/dom" FAM_UDAJ_BRAK=docker,omlx FAM_ODPOWIEDZ=n ./odinstaluj.sh 2>&1)
+check "odinstaluj, odpowiedź „n”: nic nie usunięte" "[ -f '$T3/.env' ] && [ -f '$T3/dom/.local/bin/opencode' ] && [ -f '$T3/.zainstalowane' ]"
+check "odinstaluj: opis usunięcia Docker Desktop" "echo \"\$out\" | grep -q 'Docker Desktop'"
+out=$(cd "$T3" && HOME="$T3/dom" FAM_UDAJ_BRAK=docker,omlx FAM_ODPOWIEDZ=t ./odinstaluj.sh 2>&1)
+check "odinstaluj, „t”: opencode z instalatora usunięty" "[ ! -e '$T3/dom/.local/bin/opencode' ]"
+check "odinstaluj, „t”: .env i ślad usunięte" "[ ! -e '$T3/.env' ] && [ ! -e '$T3/.zainstalowane' ]"
+przygotuj bez
+out=$(cd "$T3" && HOME="$T3/dom" FAM_UDAJ_BRAK=docker,omlx FAM_ODPOWIEDZ=t ./odinstaluj.sh 2>&1)
+check "odinstaluj: cudzy opencode zostaje" "[ -f '$T3/dom/.local/bin/opencode' ]"
+check "odinstaluj: Docker sprzed instalacji zostaje" "echo \"\$out\" | grep -q 'był na tym Macu przed instalacją'"
+rm -rf "$T3"
 
 python3 -m http.server 4999 --bind 127.0.0.1 >/dev/null 2>&1 & SRV=$!
 sleep 1

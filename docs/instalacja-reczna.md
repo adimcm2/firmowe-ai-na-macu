@@ -145,8 +145,11 @@ Asystent ofert w opencode:
 ```bash
 ./stop.sh        # zatrzymuje zestaw, dane zostają
 ./usun.sh        # usuwa kontenery, dane i obrazy zestawu (pyta o zgodę)
+./odinstaluj.sh  # odinstalowanie krok po kroku (cofa zmiany zrobione przez ./instaluj.sh)
 ```
 
-oMLX, modele i Docker Desktop usuniesz tak jak zwykłe aplikacje:
-- modele: usuń ich foldery z folderu na modele wybranego w oknie powitalnym oMLX;
+Po instalacji ręcznej `./odinstaluj.sh` usunie kontenery, dane, obrazy zestawu i `.env`, bo nie wie, co jeszcze zainstalowałeś sam. Resztę usuniesz ręcznie:
+- ustawienia pamięci: przywróć je w Docker Desktop → Settings → Resources → Memory i w panelu oMLX → Settings → Reserve level;
+- opencode: `rm ~/.local/bin/opencode`;
+- modele: panel oMLX → Models → Manager;
 - aplikacje: przeciągnij je z Aplikacji do Kosza.

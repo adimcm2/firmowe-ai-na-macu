@@ -139,7 +139,10 @@ To materiał do nauki, a nie gotowe wdrożenie. Zestaw ułatwia spełnienie wymo
 ```bash
 ./stop.sh     # zatrzymuje zestaw, dane zostają; ponowne uruchomienie: docker compose up -d
 ./usun.sh     # usuwa kontenery, dane i obrazy zestawu (pyta o zgodę)
+./odinstaluj.sh   # odinstalowanie krok po kroku: cofa wszystko, co zrobił instalator
 ```
+
+`./odinstaluj.sh` przechodzi przez kolejne kroki i przed każdym pyta o zgodę: kontenery, dane i obrazy zestawu, model pobrany do oMLX, ustawienia pamięci oMLX i Dockera (przywraca wartości sprzed instalacji), opencode i plik `.env`. Usuwa tylko to, co zrobił instalator (zapisuje to w pliku `.zainstalowane`). Jeśli Docker Desktop, oMLX albo opencode były na Macu wcześniej, zostają. Aplikacji Docker Desktop i oMLX skrypt nie usuwa sam: na końcu podaje, jak to zrobić.
 
 ## Składniki i licencje
 

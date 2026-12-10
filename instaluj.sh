@@ -74,6 +74,11 @@ omlx_api() {  # omlx_api METODA ścieżka [json]
 omlx_dziala() { ! udaj_brak omlx && curl -s -m 3 -o /dev/null "http://127.0.0.1:$(omlx_port)/health"; }
 docker_dziala() { ! udaj_brak docker && command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; }
 model_nazwa() { basename "$1"; }
+# Ślad instalacji: co zrobił ten skrypt (i jakie były ustawienia przed zmianą). Czyta go ./odinstaluj.sh,
+# żeby cofnąć tylko nasze zmiany, a nie to, co było na Macu wcześniej.
+SLAD=.zainstalowane
+slad() { grep -q "^$1=" "$SLAD" 2>/dev/null || echo "$1=$2" >> "$SLAD"; }          # pierwsza wartość zostaje
+slad_dodaj() { grep -qxF "$1=$2" "$SLAD" 2>/dev/null || echo "$1=$2" >> "$SLAD"; }  # lista (np. obrazy)
 ram_gb() { echo "${FAM_RAM_GB:-$(( $(sysctl -n hw.memsize) / 1073741824 ))}"; }
 DOCKER_PAMIEC_GB=4                          # na Macu z ≤ 24 GB: tyle wystarcza kontenerom, reszta zostaje dla modelu
 DOCKER_USTAWIENIA="$HOME/Library/Group Containers/group.com.docker/settings-store.json"
@@ -128,8 +133,10 @@ etap2() {
   echo "  Licencja: darmowy do nauki i w małych firmach; w większych firmach wymaga płatnej subskrypcji."
   if ! udaj_brak docker && command -v brew >/dev/null 2>&1 && pytaj "Masz Homebrew. Zainstalować Docker Desktop poleceniem: brew install --cask docker?"; then
     brew install --cask docker || blad "Instalacja przez Homebrew się nie udała."
+    slad docker_app brew
   elif pytaj "Otworzyć stronę pobierania w przeglądarce? Po instalacji wróć tutaj."; then
     open "https://www.docker.com/products/docker-desktop/"
+    slad docker_app strona
     read -r -p "  Zainstaluj, uruchom Docker Desktop i zaakceptuj jego licencję, potem naciśnij Enter… " _ || true
   else
     blad "Bez Dockera nie da się przejść dalej."
@@ -150,6 +157,7 @@ docker_pamiec() {  # na Macu z ≤ 24 GB: Docker domyślnie bierze połowę pami
     osascript -e 'quit app "Docker"' >/dev/null 2>&1
     czekaj "zamykam Dockera" 90 sh -c '! pgrep -xq com.docker.backend' || blad "Docker się nie zamknął. Zamknij go ręcznie i uruchom ten etap jeszcze raz."
     [ -f "$DOCKER_USTAWIENIA" ] || echo '{}' > "$DOCKER_USTAWIENIA"
+    slad docker_pamiec_przed "$(plutil -extract MemoryMiB raw -o - "$DOCKER_USTAWIENIA" 2>/dev/null || echo domyslna)"
     plutil -replace MemoryMiB -integer $((DOCKER_PAMIEC_GB * 1024)) "$DOCKER_USTAWIENIA" \
       || blad "Nie udało się zapisać ustawień Dockera. Ustaw ręcznie: Docker Desktop → Settings → Resources → Memory: ${DOCKER_PAMIEC_GB} GB."
     open -a Docker
@@ -182,6 +190,7 @@ etap3() {
     fi
     ditto "$MNT/oMLX.app" /Applications/oMLX.app || { hdiutil detach -quiet "$MNT"; blad "Nie udało się skopiować do /Applications."; }
     hdiutil detach -quiet "$MNT"; rm -rf "$TMP"
+    slad omlx_app zainstalowany
     ok "oMLX $OMLX_WERSJA zainstalowany (podpis $OMLX_TEAM_ID, poświadczony przez Apple)"
   fi
   if omlx_dziala; then ok "serwer oMLX działa na porcie $(omlx_port)"; return; fi
@@ -220,7 +229,7 @@ omlx_pamiec() {  # na Macu z ≤ 24 GB: poziom rezerwy „Aggressive” zostawia
   if pytaj "Ustawić w oMLX poziom rezerwy „Aggressive”?"; then
     curl -s -m 10 -X POST "http://127.0.0.1:$(omlx_port)/admin/api/global-settings" -H "Authorization: Bearer $klucz" \
          -H 'Content-Type: application/json' -d '{"memory_guard_tier":"aggressive"}' | grep -q '"success": *true' \
-      && ok "oMLX: poziom rezerwy „Aggressive”" \
+      && { slad omlx_poziom_przed "$poziom"; ok "oMLX: poziom rezerwy „Aggressive”"; } \
       || uwaga "Nie udało się. Ustaw ręcznie: panel oMLX (http://127.0.0.1:$(omlx_port)/admin) → Settings → Reserve level: Aggressive."
   else
     uwaga "Ustawisz to później w panelu oMLX (http://127.0.0.1:$(omlx_port)/admin) → Settings → Reserve level: Aggressive."
@@ -247,6 +256,7 @@ etap5() {
       || blad "Pobierz model w panelu oMLX (http://127.0.0.1:$(omlx_port)/admin → Models → Downloader: $MODEL_REPO) i uruchom ten etap jeszcze raz."
     omlx_api POST /admin/api/hf/download "{\"repo_id\":\"$MODEL_REPO\"}" | grep -q '"success":true' \
       || blad "oMLX nie przyjął pobierania. Pobierz model w oknie oMLX: $MODEL_REPO"
+    slad_dodaj model "$M"
     printf "  … pobieram "
     START=$(date +%s); OSTATNI=-1; ZMIANA=$START
     while :; do
@@ -336,6 +346,9 @@ etap6() {
   docker_dziala || blad "Docker nie działa (etap 2)."
   porty || blad "Zwolnij porty i uruchom ten etap jeszcze raz."
   info "pierwsze uruchomienie pobiera i buduje obrazy (ok. 6,5 GB, kilka minut)"
+  for OBRAZ in $(docker compose --profile narzedzia config --images 2>/dev/null | grep -v '^firmowe-ai/'); do
+    docker image inspect "$OBRAZ" >/dev/null 2>&1 || slad_dodaj obraz "$OBRAZ"   # zapamiętaj tylko obrazy, których nie było
+  done
   docker compose build -q 2>&1 | grep -iv "^ *image .* built" || true
   docker compose up -d --quiet-pull 2>&1 | grep -v "Container" || true
   docker compose ps --services --status running | grep -q litellm || blad "Zestaw się nie uruchomił. Szczegóły: docker compose up -d"
@@ -362,7 +375,7 @@ instaluj_opencode() {
   unzip -oq "$tmp/oc.zip" -d "$tmp" \
     && mkdir -p "$HOME/.local/bin" && mv "$tmp/opencode" "$HOME/.local/bin/opencode" && chmod +x "$HOME/.local/bin/opencode"
   rm -rf "$tmp"
-  [ -n "$(opencode_bin)" ] && ok "opencode zainstalowany: ~/.local/bin/opencode"
+  [ -n "$(opencode_bin)" ] && { slad opencode zainstalowany; ok "opencode zainstalowany: ~/.local/bin/opencode"; }
 }
 
 menu() {
