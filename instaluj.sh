@@ -443,7 +443,7 @@ menu() {
     echo "   5) jailbreak  próba obejścia zasad"
     echo "   6) budzet     klucz z małym budżetem"
     echo "   7) koszty     wydatki zespołów"
-    echo "   a) asystent ofert w opencode (zespół sprzedaży)"
+    echo "   a) asystent ofert w opencode (zespół sprzedaży)     k) kroki ostatniej rozmowy z asystentem"
     echo "   p) otwórz panel bramy (hasło trafi też do schowka)   f) otwórz Phoenix"
     echo "   s) sprawdź zestaw   t) testy   z) zatrzymaj kontenery i wyjdź   q) wyjdź"
     read -r -p "  Wybór: " w || { echo; koniec_menu; return; }   # koniec wejścia (Ctrl+D, potok)
@@ -455,7 +455,11 @@ menu() {
       5) narzedzia pokaz jailbreak ;;
       6) narzedzia pokaz budzet ;;
       7) narzedzia pokaz koszty ;;
-      a) instaluj_opencode && ./asystent/start.sh sprzedaz ;;
+      a) if instaluj_opencode; then
+           ./asystent/start.sh sprzedaz || true
+           echo; narzedzia pokaz asystent   # po wyjściu z opencode: co asystent zrobił, krok po kroku
+         fi ;;
+      k) narzedzia pokaz asystent ;;
       p) env_get UI_PASSWORD | tr -d '\n' | pbcopy
          echo "  Otwieram http://localhost:4000/ui   login: $(env_get UI_USERNAME)   hasło: $(env_get UI_PASSWORD)   (hasło jest też w schowku: Cmd+V)"
          echo "  Po zalogowaniu wybierz w menu po lewej „Logs”: każde zapytanie to jeden wiersz."

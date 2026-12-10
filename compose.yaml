@@ -91,6 +91,7 @@ services:
     profiles: [narzedzia]
     environment:
       BRAMA_URL: http://litellm:4000
+      PHOENIX_URL: http://phoenix:6006
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
       WSPOLNE_DIR: /wspolne
       PRESIDIO_URL: http://presidio:5002

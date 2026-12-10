@@ -57,7 +57,9 @@ Asystent nie ma dostępu do internetu ani do plików spoza swojego folderu. Zoba
 
 ## Co zobaczysz w Phoenix
 
-Otwórz http://localhost:6006 i kliknij projekt `firmowe-ai`.
+Po wyjściu z opencode menu instalatora (`./instaluj.sh --menu`, opcja `a` albo `k`) wypisuje po polsku ostatnią rozmowę krok po kroku: o jakie narzędzie model prosił i jaki wynik dostał. Na końcu jest link do tej rozmowy w Phoenix. Bez menu: `docker compose run --rm narzedzia pokaz asystent`.
+
+W samym Phoenix (http://localhost:6006, projekt `firmowe-ai`, interfejs po angielsku):
 
 - Zakładka **Sessions**: każda rozmowa z asystentem to jedna sesja, z pierwszym pytaniem, ostatnią odpowiedzią i liczbą zapytań do modelu.
 - Zakładka **Spans**: każdy krok asystenta (wyszukanie klienta, wywołanie wyceny, zapis oferty) to osobne zapytanie do modelu. W kolumnie **output** widać polecenie, o które model prosi (`tool_calls`), a w kolumnie **input** następnego kroku wynik tego polecenia. Widać też, ile trwał każdy krok i ile zużył tokenów.

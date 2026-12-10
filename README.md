@@ -63,7 +63,7 @@ Zamiast Docker Desktop możesz użyć programu OrbStack (https://orbstack.dev), 
 
 **Zacznij od przewodnika: [docs/przewodnik.md](docs/przewodnik.md).** Prowadzi krok po kroku przez całe demo: co wpisać, co zobaczysz w Terminalu i co obejrzeć w Phoenix oraz w panelu bramy, żeby zobaczyć routing, anonimizację, guardraile, budżety i pracę asystenta.
 
-Najwygodniej uruchamiać pokazy z menu, które pokazuje też adresy paneli, login i hasło:
+Najwygodniej uruchamiać pokazy z menu. Pokazuje ono adresy paneli, login i hasło, a po każdym pokazie wypisuje po polsku, co zapisał Phoenix, z linkiem do tego jednego zapytania (Phoenix ma interfejs po angielsku):
 
 ```bash
 ./instaluj.sh --menu
@@ -79,6 +79,7 @@ docker compose run --rm narzedzia pokaz dostep      # zespół bez dostępu do c
 docker compose run --rm narzedzia pokaz jailbreak   # próba obejścia zasad
 docker compose run --rm narzedzia pokaz budzet      # klucz z małym budżetem
 docker compose run --rm narzedzia pokaz koszty      # wydatki zespołów
+docker compose run --rm narzedzia pokaz asystent    # ostatnia rozmowa z asystentem ofert krok po kroku
 docker compose run --rm narzedzia sprawdz           # czy wszystko działa
 docker compose run --rm narzedzia test              # testy bramy (bez kosztów)
 ```

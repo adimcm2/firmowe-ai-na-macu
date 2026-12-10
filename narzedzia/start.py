@@ -8,7 +8,7 @@ def main(argv):
     cmd, rest = (argv[0], argv[1:]) if argv else ("pomoc", [])
     if cmd == "test":
         import pytest
-        return pytest.main(["-q", "/app/test_sprawdz.py", "/app/test_bramy.py", *rest])
+        return pytest.main(["-q", "/app/test_sprawdz.py", "/app/test_przebieg.py", "/app/test_bramy.py", *rest])
     if cmd == "klucze":
         import klucze
         return klucze.main()
