@@ -67,7 +67,8 @@ check "odinstaluj, odpowiedź „n”: nic nie usunięte" "[ -f '$T3/.env' ] && 
 check "odinstaluj: opis usunięcia Docker Desktop" "echo \"\$out\" | grep -q 'Docker Desktop'"
 out=$(cd "$T3" && HOME="$T3/dom" FAM_UDAJ_BRAK=docker,omlx FAM_ODPOWIEDZ=t ./odinstaluj.sh 2>&1)
 check "odinstaluj, „t”: opencode z instalatora usunięty" "[ ! -e '$T3/dom/.local/bin/opencode' ]"
-check "odinstaluj, „t”: .env i ślad usunięte" "[ ! -e '$T3/.env' ] && [ ! -e '$T3/.zainstalowane' ]"
+check "odinstaluj, „t”: .env usunięty" "[ ! -e '$T3/.env' ]"
+check "odinstaluj, „t”: w śladzie zostaje tylko to, czego skrypt nie cofnął" "[ \"\$(cat '$T3/.zainstalowane')\" = 'docker_app=strona' ]"
 przygotuj bez
 out=$(cd "$T3" && HOME="$T3/dom" FAM_UDAJ_BRAK=docker,omlx FAM_ODPOWIEDZ=t ./odinstaluj.sh 2>&1)
 check "odinstaluj: cudzy opencode zostaje" "[ -f '$T3/dom/.local/bin/opencode' ]"

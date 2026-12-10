@@ -371,7 +371,13 @@ stare_dane() {  # dane z poprzedniej instalacji mają hasła ze starego .env: z 
   pytaj "Usunąć stare dane zestawu i zacząć od czystej bazy?" \
     || blad "Bez tego brama nie wystartuje. Możesz też przywrócić stary plik .env, jeśli go masz."
   docker compose --profile narzedzia down --volumes >/dev/null 2>&1
+  # wolumeny bez etykiet Compose (np. po przywróceniu stanu Dockera) „down” pomija: usuń je po nazwie
+  docker volume ls -q | grep '^firmowe-ai_' | while read -r W; do docker volume rm "$W" >/dev/null 2>&1; done
+  docker volume ls -q | grep -q '^firmowe-ai_' \
+    && blad "Nie udało się usunąć starych danych. Usuń je ręcznie: docker volume ls (nazwy zaczynają się od firmowe-ai_), potem docker volume rm NAZWA."
   docker compose up -d --quiet-pull 2>&1 | grep -v "Container\|Network\|Volume" || true
+  czekaj "czekam na bazę" 60 sh -c 'docker compose ps --format "{{.Service}}={{.Health}}" | grep -q "postgres=healthy"'
+  case "$(baza_przyjmuje_haslo)" in *"password authentication failed"*) blad "Baza nadal odrzuca hasło z .env. Szczegóły: docker compose logs postgres" ;; esac
   ok "stare dane usunięte, zestaw uruchomiony od nowa"
 }
 

@@ -28,6 +28,12 @@ pytaj() {  # pytaj "pytanie" → 0 gdy „t”
   return 1
 }
 slad_get()   { grep -E "^$1=" "$SLAD" 2>/dev/null | head -1 | cut -d= -f2-; }
+slad_usun()  {  # slad_usun klucz [wartość]: skreśla wpis po cofnięciu zmiany (bez wartości: wszystkie wpisy klucza)
+  [ -f "$SLAD" ] || return 0
+  local tmp; tmp=$(mktemp)
+  if [ $# -ge 2 ]; then grep -vxF "$1=$2" "$SLAD" > "$tmp"; else grep -v "^$1=" "$SLAD" > "$tmp"; fi
+  cat "$tmp" > "$SLAD"; rm -f "$tmp"
+}
 slad_lista() { grep -E "^$1=" "$SLAD" 2>/dev/null | cut -d= -f2-; }
 env_get()    { grep -E "^$1=" .env 2>/dev/null | tail -1 | cut -d= -f2-; }
 docker_dziala() { ! udaj_brak docker && command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; }
@@ -55,6 +61,8 @@ usun_zestaw() {
   LITELLM_MASTER_KEY=x LITELLM_SALT_KEY=x POSTGRES_PASSWORD=x UI_PASSWORD=x \
     docker compose --profile narzedzia down --volumes --rmi local --remove-orphans >/dev/null 2>&1
   docker image rm firmowe-ai/presidio:1 firmowe-ai/podglad:1 firmowe-ai/narzedzia:1 >/dev/null 2>&1
+  # wolumeny bez etykiet Compose „down” pomija: usuń je po nazwie
+  docker volume ls -q 2>/dev/null | grep '^firmowe-ai_' | while read -r W; do docker volume rm "$W" >/dev/null 2>&1; done
   ! zostalo_z_zestawu
 }
 USUNIETO_ZESTAW=
@@ -77,7 +85,9 @@ else
     echo "  Instalator pobrał też te obrazy (wcześniej ich na Macu nie było):"
     for o in $OBRAZY; do echo "    $o"; done
     if pytaj "Usunąć je (ok. 3 GB)?"; then
-      for o in $OBRAZY; do docker image rm "$o" >/dev/null 2>&1 || uwaga "$o jest w użyciu przez inny kontener, zostaje."; done
+      for o in $OBRAZY; do
+        if docker image rm "$o" >/dev/null 2>&1; then slad_usun obraz "$o"; else uwaga "$o jest w użyciu przez inny kontener, zostaje."; fi
+      done
       ok "pobrane obrazy usunięte"
     fi
   elif [ ! -f "$SLAD" ]; then
@@ -96,7 +106,7 @@ elif ! omlx_dziala || [ -z "$(env_get OMLX_API_KEY)" ]; then
 else
   for m in $MODELE; do
     if pytaj "Usunąć model $m pobrany przez instalator (zwolni 3–7 GB)?"; then
-      omlx_api DELETE "/admin/api/hf/models/$m" | grep -q '"success": *true' && ok "model $m usunięty" \
+      omlx_api DELETE "/admin/api/hf/models/$m" | grep -q '"success": *true' && { slad_usun model "$m"; ok "model $m usunięty"; } \
         || uwaga "Nie udało się. Usuń go w panelu oMLX (http://127.0.0.1:$(omlx_port)/admin): Models → Manager."
     fi
   done
@@ -111,7 +121,7 @@ elif ! omlx_dziala || [ -z "$(env_get OMLX_API_KEY)" ]; then
   info "oMLX nie działa albo brakuje klucza w .env. Przywróć ręcznie: panel oMLX → Settings → Reserve level: $POZIOM."
 elif pytaj "Przywrócić w oMLX poziom rezerwy pamięci sprzed instalacji („${POZIOM}”)?"; then
   omlx_api POST /admin/api/global-settings "{\"memory_guard_tier\":\"$POZIOM\"}" | grep -q '"success": *true' \
-    && ok "oMLX: poziom rezerwy „${POZIOM}”" || uwaga "Nie udało się. Ustaw ręcznie: panel oMLX → Settings → Reserve level: $POZIOM."
+    && { slad_usun omlx_poziom_przed; ok "oMLX: poziom rezerwy „${POZIOM}”"; } || uwaga "Nie udało się. Ustaw ręcznie: panel oMLX → Settings → Reserve level: $POZIOM."
 fi
 
 # --- Krok 4: pamięć Dockera -----------------------------------------------------------------------------------
@@ -129,6 +139,7 @@ else
     for _ in $(seq 1 30); do pgrep -xq com.docker.backend || break; sleep 3; done
     if [ "$PAMIEC" = domyslna ]; then plutil -remove MemoryMiB "$DOCKER_USTAWIENIA" >/dev/null 2>&1
     else plutil -replace MemoryMiB -integer "$PAMIEC" "$DOCKER_USTAWIENIA"; fi
+    slad_usun docker_pamiec_przed
     open -a Docker
     printf "  … czekam na Dockera "
     for _ in $(seq 1 60); do docker info >/dev/null 2>&1 && break; printf "."; sleep 3; done; echo
@@ -153,7 +164,7 @@ if [ "$(slad_get opencode)" != zainstalowany ]; then
 elif [ ! -e "$OPENCODE" ]; then
   info "opencode już usunięty."
 elif pytaj "Usunąć opencode zainstalowany przez instalator ($OPENCODE)?"; then
-  rm -f "$OPENCODE" && ok "opencode usunięty"
+  rm -f "$OPENCODE" && { slad_usun opencode; ok "opencode usunięty"; }
   info "Ustawienia i historia opencode (jeśli są) leżą w ~/.local/share/opencode i ~/.config/opencode."
 fi
 
@@ -187,5 +198,6 @@ else
 fi
 echo "  • Folder zestawu ($(pwd)) przeciągnij do Kosza, gdy nie będzie Ci już potrzebny."
 
-[ -f "$SLAD" ] && [ ! -f .env ] && rm -f "$SLAD"
+# w śladzie zostają tylko wpisy o tym, czego ten skrypt nie cofnął (np. aplikacje usuwane ręcznie)
+[ -f "$SLAD" ] && [ ! -s "$SLAD" ] && rm -f "$SLAD"
 echo; ok "Gotowe."
