@@ -47,6 +47,11 @@ Wszystkie dalsze polecenia uruchamiasz w tym folderze.
 
 Skrypt przechodzi przez 7 etapów: sprawdzenie Maca, Docker Desktop, oMLX, konfiguracja, model, uruchomienie zestawu i menu pokazów. Przed każdym pobraniem i instalacją mówi, co zrobi, i czeka na odpowiedź „t”. Etapy już ukończone pomija, więc można go uruchamiać wielokrotnie. Pojedynczy etap uruchomisz poleceniem `./instaluj.sh --etap N`, a samo menu poleceniem `./instaluj.sh --menu`.
 
+**Okna, które zobaczysz po drodze.** Kilka programów przy pierwszym uruchomieniu prosi o Twoją decyzję. Skrypt na nie czeka:
+- **Narzędzia wiersza poleceń** (przy `git clone` na nowym Macu): zgódź się na instalację.
+- **Docker Desktop**: zaakceptuj umowę licencyjną, wybierz zalecane ustawienia (macOS poprosi o hasło do Maca), logowanie do konta Docker i ankietę możesz pominąć.
+- **oMLX, okno powitalne**: kliknij „Get Started”, port i folder na modele zostaw domyślne, w polu „API Key” kliknij przycisk generowania losowego klucza, potem „Start Server”. Klucza nie musisz przepisywać: skrypt zapyta, czy może go odczytać z ustawień oMLX. Ten sam klucz jest hasłem do panelu oMLX.
+
 Jak to sprawdziliśmy: skrypt przeszedł wszystkie etapy na świeżo pobranej kopii repozytorium, na Macu z procesorem Apple, na którym Docker i oMLX były już zainstalowane. Instalację Dockera i oMLX od zera sprawdziliśmy tylko w trybie próbnym (skrypt udaje, że ich nie ma), bez faktycznej instalacji. Jeśli na tym etapie coś pójdzie nie tak, dokończ ręcznie według instrukcji poniżej.
 
 Zamiast Docker Desktop możesz użyć programu OrbStack (https://orbstack.dev), który też obsługuje `compose.yaml`. Z tym materiałem nie był jednak sprawdzany.
@@ -78,7 +83,7 @@ Wszystkie hasła są zapisane tylko na Twoim komputerze, w pliku `.env` w folder
 | Panel bramy (LiteLLM) | http://localhost:4000/ui | login: `admin` (`UI_USERNAME` w `.env`), hasło: wartość `UI_PASSWORD` z `.env`. Najprościej: `./instaluj.sh --menu` i opcja `p`, która otwiera panel i kopiuje hasło do schowka. Wklej je skrótem Cmd+V. |
 | Przebieg zapytań (Phoenix) | http://localhost:6006 | bez logowania. Projekt `firmowe-ai`. |
 | Asystent ofert (opencode) | w Terminalu: `./asystent/start.sh sprzedaz` | bez logowania. Skrypt sam podaje klucz wybranego zespołu (`sprzedaz`, `obsluga`, `zarzad`, `kadry`). |
-| oMLX (model) | ikona na pasku menu | bez logowania. Skrypt przepisuje klucz API z oMLX (Settings → API key) do `.env` jako `OMLX_API_KEY`. |
+| oMLX (model) | ikona na pasku menu, panel: http://127.0.0.1:8000/admin | do panelu logujesz się kluczem API ustawionym w oknie powitalnym oMLX. Skrypt za Twoją zgodą przepisuje ten klucz do `.env` jako `OMLX_API_KEY`. |
 | Brama dla własnych programów | http://127.0.0.1:4000/v1 | klucz zespołu z tabeli poniżej, model `lokalny` albo `chmura-podglad`. |
 
 Klucz administratora bramy (`LITELLM_MASTER_KEY` w `.env`) daje pełną kontrolę nad bramą: pozwala zakładać zespoły, klucze i budżety. Nie wpisuj go do zwykłych programów, do tego służą klucze zespołów.
@@ -107,7 +112,7 @@ Przykłady do sprawdzenia i opis tego, czego się spodziewać: [asystent/przykla
 
 ## Modele
 
-| Mac | Model (oMLX → Models → Download) | Pamięć | Uwagi |
+| Mac | Model (panel oMLX → Models → Downloader) | Pamięć | Uwagi |
 |---|---|---|---|
 | 16 GB | `mlx-community/Qwen3.5-4B-4bit` | ok. 3,2 GB | pokazy: odpowiedź w ok. 3 s; asystent ofert: poprawna oferta w 2 z 3 prób |
 | 24 GB i więcej | `mlx-community/Qwen3.5-9B-4bit` | ok. 6,9 GB | asystent ofert: poprawna oferta w 3 z 3 prób |

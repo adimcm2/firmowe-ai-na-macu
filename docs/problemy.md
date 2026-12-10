@@ -5,10 +5,11 @@ Zacznij od kontroli zestawu: `docker compose run --rm narzedzia sprawdz`. Wypisz
 | Objaw | Przyczyna i rozwiązanie |
 |---|---|
 | `required variable LITELLM_MASTER_KEY is missing` | Brakuje pliku `.env`. Uruchom `./instaluj.sh --etap 4` albo skopiuj `.env.example` do `.env` i uzupełnij. |
+| Instalator zatrzymał się na „czekam na serwer oMLX” | Serwer oMLX startuje dopiero po przejściu okna powitalnego i kliknięciu „Start Server”. Dokończ je i uruchom `./instaluj.sh` jeszcze raz: zrobione etapy zostaną pominięte. |
 | `Port 4000 jest zajęty` / `bind: address already in use` | Inny program używa portu 4000 albo 6006. Najprościej go zamknąć (polecenie `lsof -nP -iTCP:4000 -sTCP:LISTEN` pokaże, który to program). Jeśli musisz zmienić port bramy, zmień go we wszystkich miejscach: `compose.yaml` (`127.0.0.1:4001:4000`), `asystent/opencode.json` (`baseURL`), `asystent/start.sh` oraz `instaluj.sh` (zmienna `PORTY` i opcja `p` w menu). |
-| „Model lokalny nie odpowiada” | oMLX nie działa albo nie ma w nim modelu. Otwórz oMLX i sprawdź, czy serwer jest uruchomiony. Porównaj też port w oMLX (Settings → Server) z `OMLX_PORT` w `.env`. Po zmianie `.env` uruchom `docker compose up -d`. |
-| „oMLX działa, ale nie ma modelu z .env” | `LOKALNY_MODEL` w `.env` musi brzmieć dokładnie tak jak nazwa modelu w oMLX (lista: oMLX → Models). |
-| „oMLX odrzuca klucz” | `OMLX_API_KEY` w `.env` musi być taki sam jak w oMLX → Settings → API key. |
+| „Model lokalny nie odpowiada” | oMLX nie działa albo nie ma w nim modelu. Otwórz oMLX i sprawdź, czy serwer jest uruchomiony. Porównaj też port oMLX (ustawiony w oknie powitalnym, widoczny w panelu oMLX → Settings) z `OMLX_PORT` w `.env`. Po zmianie `.env` uruchom `docker compose up -d`. |
+| „oMLX działa, ale nie ma modelu z .env” | `LOKALNY_MODEL` w `.env` musi brzmieć dokładnie tak jak nazwa modelu w oMLX (lista w panelu oMLX: http://127.0.0.1:8000/admin → Models). |
+| „oMLX odrzuca klucz” | `OMLX_API_KEY` w `.env` musi być taki sam jak klucz API ustawiony w oMLX. Znajdziesz go w panelu oMLX (http://127.0.0.1:8000/admin → Settings) albo w pliku `~/.omlx/settings.json`. |
 | Pusta odpowiedź modelu lokalnego | Model zużył cały limit odpowiedzi na tryb rozumowania (thinking). Brama wyłącza ten tryb (`enable_thinking: false` w `brama/config.yaml`). Jeśli używasz innego modelu, sprawdź na jego stronie w Hugging Face, jak wyłączyć rozumowanie. |
 | Błąd 503 „Ochrona danych niedostępna” | Presidio przez ok. minutę po starcie wczytuje modele językowe. Odczekaj chwilę i spróbuj jeszcze raz. Jeśli to nie pomoże: `docker compose logs presidio`. To zamierzone: bez ochrony danych nic nie trafia do chmury. |
 | Błąd 400 „Brak klucza OpenAI w .env” | Model `chmura-gpt` wymaga klucza OpenAI. Wpisz `OPENAI_API_KEY` w `.env`, a potem uruchom `docker compose up -d`. Model `chmura-podglad` działa bez klucza. |

@@ -42,7 +42,10 @@ cd ~/Downloads/firmowe-ai-na-macu-main
 ## Etap 2: Docker Desktop
 
 1. Pobierz Docker Desktop dla Apple Silicon: https://www.docker.com/products/docker-desktop/. Jeśli masz Homebrew, możesz też użyć `brew install --cask docker`.
-2. Przeciągnij Docker do Aplikacji i uruchom go. Zaakceptuj licencję: Docker Desktop jest darmowy do nauki i w małych firmach, w większych firmach wymaga płatnej subskrypcji.
+2. Przeciągnij Docker do Aplikacji i uruchom go. Przy pierwszym uruchomieniu Docker Desktop pokaże kilka okien:
+   - umowę licencyjną: zaakceptuj ją (Docker Desktop jest darmowy do nauki i w małych firmach, w większych firmach wymaga płatnej subskrypcji);
+   - wybór ustawień: wybierz zalecane („recommended settings”). macOS poprosi wtedy o hasło do Maca, bo Docker instaluje element systemowy;
+   - logowanie do konta Docker i ankietę: możesz je pominąć („Skip” / „Continue without signing in”). Konto nie jest potrzebne.
 3. Opcjonalnie, na Macu z 16 GB: Docker Desktop → Settings → Resources → Memory, ustaw 4–6 GB.
 
 **Sprawdź:** `docker info` wypisuje informacje o serwerze, bez błędu.
@@ -54,9 +57,15 @@ oMLX to darmowa aplikacja (licencja Apache 2.0), która uruchamia modele na GPU 
 1. Wejdź na https://github.com/jundot/omlx/releases i pobierz wydanie 0.8.5 (sprawdzone z tym materiałem):
    - macOS 15: `oMLX-0.8.5-macos15-sequoia.dmg`;
    - macOS 26 lub nowszy: `oMLX-0.8.5-macos26-27.dmg`.
-2. Otwórz plik `.dmg` i przeciągnij oMLX do Aplikacji. Aplikacja jest podpisana i poświadczona przez Apple (Developer ID, Team ID `PSK5Q5T46L`).
-3. Uruchom oMLX i przejdź przez pierwszą konfigurację. Serwer oMLX musi być włączony. Domyślnie działa na porcie 8000.
-4. W oMLX → Settings zapisz sobie dwie rzeczy: **API key** i **port serwera**.
+2. Otwórz plik `.dmg` i przeciągnij oMLX do Aplikacji. Aplikacja jest podpisana i poświadczona przez Apple (Developer ID, Team ID `PSK5Q5T46L`). Przy pierwszym otwarciu macOS zapyta, czy na pewno otworzyć aplikację pobraną z internetu: wybierz „Otwórz”.
+3. Uruchom oMLX. Przy pierwszym uruchomieniu zobaczysz okno powitalne:
+   - kliknij „Get Started”;
+   - **Port**: zostaw 8000 (zmień tylko wtedy, gdy ten port jest zajęty);
+   - **Model Directory**: zostaw domyślny folder na modele;
+   - **API Key**: wpisz własny klucz (co najmniej 4 znaki, bez spacji) albo kliknij przycisk generowania losowego klucza obok pola. **Zapisz ten klucz**: potrzebujesz go w etapie 4, a jest też hasłem do panelu oMLX;
+   - kliknij „Start Server” i poczekaj na „All set!”. Okno możesz zamknąć, oMLX działa dalej jako ikona na pasku menu.
+
+   Klucz i port są zapisane w pliku `~/.omlx/settings.json`. Gdybyś zapomniał klucza, zobaczysz go w panelu oMLX: http://127.0.0.1:8000/admin → Settings.
 
 **Sprawdź:** `curl -s http://127.0.0.1:8000/health` (albo z Twoim portem) odpowiada bez błędu.
 
@@ -70,15 +79,15 @@ open -e .env
 
 Uzupełnij:
 - `LITELLM_MASTER_KEY`: `sk-` i długi losowy ciąg. `LITELLM_SALT_KEY`, `POSTGRES_PASSWORD` i `UI_PASSWORD`: długie losowe ciągi. Każdy wygenerujesz poleceniem `openssl rand -hex 24`.
-- `OMLX_API_KEY`: klucz z oMLX → Settings.
-- `OMLX_PORT`: port z oMLX (domyślnie 8000).
+- `OMLX_API_KEY`: klucz API ustawiony w oknie powitalnym oMLX (etap 3).
+- `OMLX_PORT`: port oMLX (domyślnie 8000).
 - Opcjonalnie `OPENAI_API_KEY`. Zanim go wpiszesz, ustaw limit wydatków na platform.openai.com → Limits. Bez tego klucza działa wszystko poza modelem `chmura-gpt`.
 
 **Sprawdź:** `docker compose config -q` kończy się bez błędu.
 
 ## Etap 5: model lokalny
 
-1. W oMLX → Models → Download wpisz model i pobierz go:
+1. Otwórz panel oMLX: http://127.0.0.1:8000/admin i zaloguj się kluczem API. Przejdź do **Models → Downloader**, w polu „Repository ID” wpisz nazwę modelu i kliknij „Download”:
    - Mac z 16 GB: `mlx-community/Qwen3.5-4B-4bit` (ok. 3,2 GB);
    - Mac z 24 GB lub więcej: `mlx-community/Qwen3.5-9B-4bit`.
 2. W `.env` ustaw `LOKALNY_MODEL` na nazwę modelu dokładnie taką, jak pokazuje oMLX (np. `Qwen3.5-4B-4bit`).
@@ -138,5 +147,5 @@ Asystent ofert w opencode:
 ```
 
 oMLX, modele i Docker Desktop usuniesz tak jak zwykłe aplikacje:
-- modele: oMLX → Models → Delete;
+- modele: usuń ich foldery z folderu na modele wybranego w oknie powitalnym oMLX;
 - aplikacje: przeciągnij je z Aplikacji do Kosza.

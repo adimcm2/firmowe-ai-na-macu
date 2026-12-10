@@ -149,10 +149,22 @@ etap3() {
   fi
   if omlx_dziala; then ok "serwer oMLX działa na porcie $(omlx_port)"; return; fi
   udaj_brak omlx && blad "oMLX nie działa (tryb próby)."
-  info "uruchamiam oMLX; przy pierwszym uruchomieniu przejdź przez krótką konfigurację w oknie aplikacji."
+  info "uruchamiam oMLX"
   open -a oMLX
-  czekaj "czekam na serwer oMLX (do 3 min)" 180 omlx_dziala \
-    || blad "Serwer oMLX nie odpowiada. W oknie oMLX włącz serwer (Start), a potem sprawdź port w Settings → Server."
+  if ! czekaj "czekam na serwer oMLX" 15 omlx_dziala; then
+    echo "  Przy pierwszym uruchomieniu oMLX pokazuje okno powitalne. Przejdź je tak:"
+    echo "   1. „Get Started”."
+    echo "   2. Port zostaw 8000, folder na modele zostaw domyślny."
+    echo "   3. API Key: kliknij przycisk generowania losowego klucza obok pola. Ten klucz jest też"
+    echo "      hasłem do panelu oMLX. Nie musisz go przepisywać: skrypt odczyta go za Twoją zgodą."
+    echo "   4. „Start Server” i poczekaj na „All set!”. Okno możesz potem zamknąć."
+    if [ -z "${FAM_ODPOWIEDZ:-}" ]; then read -r -p "  Gdy zobaczysz „All set!”, naciśnij Enter… " _ || true; fi
+    until czekaj "czekam na serwer oMLX (do 5 min)" 300 omlx_dziala; do
+      pytaj "Serwer oMLX jeszcze nie odpowiada. Czekać dalej?" \
+        || blad "Serwer oMLX nie odpowiada. Otwórz oMLX z paska menu, włącz serwer (Start Server) i uruchom ten etap jeszcze raz."
+    done
+  fi
+  ok "serwer oMLX działa na porcie $(omlx_port)"
 }
 
 # --- Etap 5: model --------------------------------------------------------------------------------------------
@@ -171,7 +183,7 @@ etap5() {
     ok "model $M jest w oMLX"
   else
     pytaj "Pobrać model $MODEL_REPO (ok. 3–7 GB) z Hugging Face do oMLX?" \
-      || blad "Pobierz model w oknie oMLX (Models → Download: $MODEL_REPO) i uruchom ten etap jeszcze raz."
+      || blad "Pobierz model w panelu oMLX (http://127.0.0.1:$(omlx_port)/admin → Models → Downloader: $MODEL_REPO) i uruchom ten etap jeszcze raz."
     omlx_api POST /admin/api/hf/download "{\"repo_id\":\"$MODEL_REPO\"}" | grep -q '"success":true' \
       || blad "oMLX nie przyjął pobierania. Pobierz model w oknie oMLX: $MODEL_REPO"
     printf "  … pobieram "
@@ -232,10 +244,10 @@ etap4() {
       K=$(omlx_klucz_z_ustawien)
     fi
     if [ -z "$K" ] && [ -z "${FAM_ODPOWIEDZ:-}" ]; then
-      read -r -s -p "  Wklej klucz API z oMLX (Settings → API key; nie będzie widoczny): " K; echo
+      read -r -s -p "  Wklej klucz API ustawiony w oknie powitalnym oMLX (nie będzie widoczny): " K; echo
     fi
     if [ -n "$K" ]; then env_set OMLX_API_KEY "$K"; ok "klucz oMLX zapisany w .env"
-    else uwaga "Brak klucza oMLX: wpisz OMLX_API_KEY w .env (oMLX → Settings → API key) przed etapem 5."; fi
+    else uwaga "Brak klucza oMLX: wpisz OMLX_API_KEY w .env przed etapem 5 (klucz znajdziesz w panelu oMLX: http://127.0.0.1:8000/admin → Settings)."; fi
   else
     ok "klucz oMLX jest już w .env"
   fi

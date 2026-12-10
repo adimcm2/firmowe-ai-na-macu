@@ -13,14 +13,14 @@ def opisz_lokalny(code, text):
     if code == 200:
         return True, "model lokalny odpowiada"
     if "api key" in low or "authentication" in low or code == 401:
-        return False, ("oMLX odrzuca klucz: wpisz w .env OMLX_API_KEY taki jak w oMLX → Settings → API key, "
+        return False, ("oMLX odrzuca klucz: wpisz w .env OMLX_API_KEY taki jak w oMLX (panel http://127.0.0.1:8000/admin → Settings), "
                        "potem: docker compose up -d")
     if "does not exist" in low or "not found" in low or "no model" in low or code == 404:
         return False, ("oMLX działa, ale nie ma modelu z .env: sprawdź LOKALNY_MODEL (nazwa dokładnie jak w oMLX) "
                        "i czy model jest pobrany, potem: docker compose up -d")
     if "connect" in low or "timed out" in low or "timeout" in low or code in (0, 500, 502, 503):
         return False, ("model lokalny nie odpowiada: uruchom oMLX i wczytaj model; sprawdź OMLX_PORT w .env "
-                       "(oMLX → Settings → Server)")
+                       "(domyślnie 8000)")
     return False, f"model lokalny zwrócił błąd HTTP {code}: {text[:160]}"
 
 
