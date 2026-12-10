@@ -51,6 +51,33 @@ czekaj() {  # czekaj "opis" sekundy komenda...
   echo; return 1
 }
 
+APLIKACJE=${FAM_APLIKACJE:-/Applications}
+POBRANE=${FAM_POBRANE:-$HOME/Downloads}
+czekaj_na_aplikacje() {  # czekaj_na_aplikacje "oMLX" oMLX.app 'oMLX-*.dmg': bez Entera; pobrany plik otwiera sam
+  local nazwa=$1 app="$APLIKACJE/$2" wzor=$3 limit=${FAM_CZEKAJ_S:-1800} i otwarty="" plik rozm poprz=""
+  echo "  Skrypt czeka sam i nic nie musisz tu naciskać. Gdy plik się pobierze, skrypt go otworzy."
+  printf "  … czekam na %s w Aplikacjach (do 30 min) " "$nazwa"
+  for ((i = 0; i < limit; i += 3)); do
+    if [ -f "$app/Contents/Info.plist" ]; then   # jest; czekam jeszcze, aż Finder skończy kopiować (rozmiar stoi)
+      rozm=$(du -sk "$app" 2>/dev/null | cut -f1)
+      if [ "$rozm" = "$poprz" ]; then echo "${G}gotowe${X}"; return 0; fi
+      poprz=$rozm
+    elif [ -z "$otwarty" ]; then
+      # shellcheck disable=SC2086
+      plik=$(ls -t "$POBRANE"/$wzor 2>/dev/null | head -1)
+      if [ -n "$plik" ]; then
+        otwarty=1; echo
+        echo "  Plik $(basename "$plik") jest pobrany, otwieram go. W oknie, które się pokaże,"
+        echo "  ${B}przeciągnij ikonę ${nazwa} na folder Applications${X}. Potem skrypt sam pójdzie dalej."
+        open "$plik"
+        printf "  … czekam na %s w Aplikacjach " "$nazwa"
+      fi
+    fi
+    printf "."; sleep 3
+  done
+  echo; return 1
+}
+
 env_get() { [ -f .env ] && grep -E "^$1=" .env | tail -1 | cut -d= -f2-; }
 env_set() {  # env_set NAZWA wartość (bez wypisywania wartości)
   local tmp; tmp=$(mktemp)
@@ -136,8 +163,10 @@ etap2() {
   echo "  licencję i wybierz zalecane ustawienia (macOS zapyta o hasło do Maca). Logowanie do konta Docker możesz pominąć."
   pytaj "Otworzyć stronę pobierania Dockera w przeglądarce?" || blad "Bez Dockera nie da się przejść dalej. Zainstaluj go i uruchom ten etap jeszcze raz."
   udaj_brak docker || open "https://www.docker.com/products/docker-desktop/"
-  read -r -p "  Pobierz wersję „Apple Silicon”, przeciągnij Docker do Aplikacji i uruchom go. Gotowe? Naciśnij Enter… " _ || true
-  [ -d /Applications/Docker.app ] || blad "W Aplikacjach nie ma Dockera. Zainstaluj go i uruchom ten etap jeszcze raz."
+  echo "  Na stronie wybierz wersję „Apple Silicon”."
+  udaj_brak docker && blad "Docker nie jest zainstalowany (tryb próby)."
+  czekaj_na_aplikacje Docker Docker.app 'Docker*.dmg' \
+    || blad "Nie widzę Dockera w Aplikacjach. Pobierz Docker.dmg, otwórz go, przeciągnij Docker na folder Applications i uruchom ten etap jeszcze raz."
   slad docker_app strona
   open -a Docker 2>/dev/null
   czekaj "czekam na Dockera (do 3 min)" 180 docker info || blad "Docker nie odpowiada. Uruchom Docker Desktop, a potem ten etap jeszcze raz."
@@ -169,21 +198,21 @@ docker_pamiec() {  # na Macu z ≤ 24 GB: Docker domyślnie bierze połowę pami
 # --- Etap 3: oMLX ---------------------------------------------------------------------------------------------
 etap3() {
   ETAP=3; etap 3 "oMLX (serwer modeli na GPU Maca)"
-  if ! udaj_brak omlx && [ -d /Applications/oMLX.app ]; then
+  if ! udaj_brak omlx && [ -d "$APLIKACJE/oMLX.app" ]; then
     ok "oMLX jest zainstalowany"
   else
     echo "  oMLX to darmowa aplikacja (licencja Apache 2.0), która uruchamia modele na GPU Maca: $OMLX_WYDANIA"
     if [ "${MACOS_GL:-$(sw_vers -productVersion | cut -d. -f1)}" -ge 26 ]; then WAR=macos26-27; else WAR=macos15-sequoia; fi
     PLIK="oMLX-$OMLX_WERSJA-$WAR.dmg"
-    echo "  Zainstalujesz go sam: skrypt otworzy stronę wydania $OMLX_WERSJA i poczeka. Pobierz plik ${B}$PLIK${X},"
-    echo "  otwórz go i przeciągnij oMLX do Aplikacji. Jeszcze go nie uruchamiaj: zrobi to skrypt i podpowie, co kliknąć."
+    echo "  Zainstalujesz go sam: skrypt otworzy stronę wydania $OMLX_WERSJA. Na dole strony (część „Assets”) kliknij plik"
+    echo "  ${B}$PLIK${X}, żeby go pobrać. Resztę skrypt podpowie. oMLX uruchomi skrypt, nie Ty."
     pytaj "Otworzyć stronę pobierania oMLX w przeglądarce?" || blad "Zainstaluj oMLX ręcznie: $OMLX_WYDANIA (plik $PLIK), potem uruchom ten etap jeszcze raz."
     udaj_brak omlx && blad "oMLX nie jest zainstalowany (tryb próby)."
     open "$OMLX_WYDANIA/tag/v$OMLX_WERSJA"
-    read -r -p "  Gdy oMLX będzie w Aplikacjach, naciśnij Enter… " _ || true
-    [ -d /Applications/oMLX.app ] || blad "W Aplikacjach nie ma oMLX. Zainstaluj go i uruchom ten etap jeszcze raz."
-    TEAM=$(codesign -dv /Applications/oMLX.app 2>&1 | sed -n 's/^TeamIdentifier=//p')
-    if [ "$TEAM" != "$OMLX_TEAM_ID" ] || ! spctl -a /Applications/oMLX.app 2>/dev/null; then
+    czekaj_na_aplikacje oMLX oMLX.app 'oMLX-*.dmg' \
+      || blad "Nie widzę oMLX w Aplikacjach. Pobierz plik $PLIK, otwórz go, przeciągnij oMLX na folder Applications i uruchom ten etap jeszcze raz."
+    TEAM=$(codesign -dv "$APLIKACJE/oMLX.app" 2>&1 | sed -n 's/^TeamIdentifier=//p')
+    if [ "$TEAM" != "$OMLX_TEAM_ID" ] || ! spctl -a "$APLIKACJE/oMLX.app" 2>/dev/null; then
       blad "Podpis aplikacji oMLX się nie zgadza (oczekiwany $OMLX_TEAM_ID). Nie uruchamiaj jej: usuń ją i pobierz ponownie z $OMLX_WYDANIA."
     fi
     slad omlx_app zainstalowany
@@ -200,7 +229,7 @@ etap3() {
     echo "   3. API Key: kliknij przycisk generowania losowego klucza obok pola. Ten klucz jest też"
     echo "      hasłem do panelu oMLX. Nie musisz go przepisywać: skrypt odczyta go za Twoją zgodą."
     echo "   4. „Start Server” i poczekaj na „All set!”. Okno możesz potem zamknąć."
-    if [ -z "${FAM_ODPOWIEDZ:-}" ]; then read -r -p "  Gdy zobaczysz „All set!”, naciśnij Enter… " _ || true; fi
+    echo "  Skrypt czeka sam: pójdzie dalej, gdy serwer oMLX wystartuje."
     until czekaj "czekam na serwer oMLX (do 5 min)" 300 omlx_dziala; do
       pytaj "Serwer oMLX jeszcze nie odpowiada. Czekać dalej?" \
         || blad "Serwer oMLX nie odpowiada. Otwórz oMLX z paska menu, włącz serwer (Start Server) i uruchom ten etap jeszcze raz."

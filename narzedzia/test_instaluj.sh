@@ -35,6 +35,22 @@ check "brak oMLX: link do wydań" "echo \"\$out\" | grep -q 'github.com/jundot/o
 check "brak oMLX bez zgody: kod wyjścia różny od 0" "[ $rc -ne 0 ]"
 check "brak oMLX: wskazany plik .dmg dla tej wersji" "echo \"\$out\" | grep -q 'oMLX-0.8.5-macos'"
 check "brak oMLX: skrypt sam nie pobiera ani nie instaluje" "! echo \"\$out\" | grep -q 'zainstalować w /Applications'"
+# po otwarciu strony skrypt czeka sam (bez Entera): otwiera pobrany plik i rusza dalej, gdy aplikacja jest w Aplikacjach
+T4=$(mktemp -d); mkdir -p "$T4/apps" "$T4/pob" "$T4/bin"; : > "$T4/pob/oMLX-0.8.5-macos26-27.dmg"
+cat > "$T4/bin/open" <<FAKE
+#!/bin/sh
+echo "\$*" >> "$T4/open.log"
+case "\$1" in *.dmg) mkdir -p "$T4/apps/oMLX.app/Contents"; : > "$T4/apps/oMLX.app/Contents/Info.plist" ;; esac
+FAKE
+chmod +x "$T4/bin/open"
+out=$(cd "$T" && PATH="$T4/bin:$PATH" FAM_APLIKACJE="$T4/apps" FAM_POBRANE="$T4/pob" FAM_CZEKAJ_S=30 FAM_ODPOWIEDZ=t ./instaluj.sh --etap 3 2>&1 </dev/null)
+check "oMLX: pobrany plik .dmg skrypt otwiera sam" "grep -q 'pob/oMLX-0.8.5-macos26-27.dmg' '$T4/open.log'"
+check "oMLX: podpowiedź, co przeciągnąć" "echo \"\$out\" | grep -q 'przeciągnij ikonę oMLX'"
+check "oMLX: skrypt rusza dalej, gdy aplikacja się pojawi (dochodzi do kontroli podpisu)" "echo \"\$out\" | grep -q 'Podpis aplikacji oMLX'"
+rm -rf "$T4/apps/oMLX.app" "$T4/pob/oMLX-0.8.5-macos26-27.dmg"
+out=$(cd "$T" && PATH="$T4/bin:$PATH" FAM_APLIKACJE="$T4/apps" FAM_POBRANE="$T4/pob" FAM_CZEKAJ_S=1 FAM_ODPOWIEDZ=t ./instaluj.sh --etap 3 2>&1 </dev/null); rc=$?
+check "oMLX: gdy aplikacja się nie pojawi, jasny komunikat i kod różny od 0" "[ $rc -ne 0 ] && echo \"\$out\" | grep -q 'Nie widzę oMLX w Aplikacjach'"
+rm -rf "$T4"
 
 (cd "$T" && FAM_ODPOWIEDZ=n FAM_OMLX_KLUCZ=test-klucz ./instaluj.sh --etap 4 >/dev/null 2>&1)
 check ".env utworzony z trybem 600" "[ -f '$T/.env' ] && [ \"\$(stat -f %Lp '$T/.env')\" = 600 ]"
