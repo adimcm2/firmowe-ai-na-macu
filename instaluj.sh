@@ -347,7 +347,7 @@ etap6() {
     docker image inspect "$OBRAZ" >/dev/null 2>&1 || slad_dodaj obraz "$OBRAZ"   # zapamiętaj tylko obrazy, których nie było
   done
   docker compose build -q 2>&1 | grep -iv "^ *image .* \(built\|building\)" || true
-  docker compose up -d --quiet-pull 2>&1 | grep -v "Container" || true
+  docker compose up -d --quiet-pull 2>&1 | grep -v "Container\|level=warning" || true
   docker compose ps --services --status running | grep -q litellm || blad "Zestaw się nie uruchomił. Szczegóły: docker compose up -d"
   stare_dane
   czekaj "czekam na bramę i ochronę danych (do 5 min)" 300 sh -c 'docker compose ps --format "{{.Service}}={{.Health}}" | grep -q "litellm=healthy"' \
