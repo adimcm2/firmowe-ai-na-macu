@@ -10,6 +10,9 @@ fail=0
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
 
 for f in instaluj.sh odinstaluj.sh stop.sh usun.sh; do check "składnia $f" "bash -n '$T/$f'"; done
+# bash 3.2 w macOS bierze bajty polskich znaków za część nazwy zmiennej („$x”) → „unbound variable”; wymagane ${x}
+WZOR='[$][A-Za-z_][A-Za-z0-9_]*[^ -~]'
+check "zmienne przed polskimi znakami w klamrach" "! LC_ALL=C grep -nE \"\$WZOR\" '$T'/instaluj.sh '$T'/odinstaluj.sh '$T'/stop.sh '$T'/usun.sh"
 if command -v shellcheck >/dev/null; then check "shellcheck" "shellcheck -S warning '$T'/instaluj.sh '$T'/stop.sh '$T'/usun.sh"; fi
 
 out=$(cd "$T" && FAM_RAM_GB=16 ./instaluj.sh --etap 1 2>&1)

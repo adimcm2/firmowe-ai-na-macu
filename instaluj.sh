@@ -216,10 +216,10 @@ omlx_pamiec() {  # na Macu z ≤ 24 GB: poziom rezerwy „Aggressive” zostawia
   [ -n "$klucz" ] || return 0
   poziom=$(curl -s -m 10 "http://127.0.0.1:$(omlx_port)/admin/api/global-settings" -H "Authorization: Bearer $klucz" | json_pole memory.memory_guard_tier)
   case "$poziom" in
-    aggressive|custom) ok "oMLX: poziom rezerwy pamięci „$poziom”"; return 0 ;;
+    aggressive|custom) ok "oMLX: poziom rezerwy pamięci „${poziom}”"; return 0 ;;
     "") return 0 ;;
   esac
-  echo "  oMLX ma poziom rezerwy „$poziom”: zostawia dużo pamięci dla macOS i innych programów. Przy ${ram} GB i działających"
+  echo "  oMLX ma poziom rezerwy „${poziom}”: zostawia dużo pamięci dla macOS i innych programów. Przy ${ram} GB i działających"
   echo "  kontenerach model się wtedy nie mieści. Poziom „Aggressive” oddaje modelowi prawie całą wolną pamięć"
   echo "  (przy wielu otwartych programach Mac może wtedy zwolnić)."
   if pytaj "Ustawić w oMLX poziom rezerwy „Aggressive”?"; then

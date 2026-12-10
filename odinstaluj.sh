@@ -104,9 +104,9 @@ if [ -z "$POZIOM" ]; then
   info "Instalator nie zmieniał ustawień oMLX."
 elif ! omlx_dziala || [ -z "$(env_get OMLX_API_KEY)" ]; then
   info "oMLX nie działa albo brakuje klucza w .env. Przywróć ręcznie: panel oMLX → Settings → Reserve level: $POZIOM."
-elif pytaj "Przywrócić w oMLX poziom rezerwy pamięci sprzed instalacji („$POZIOM”)?"; then
+elif pytaj "Przywrócić w oMLX poziom rezerwy pamięci sprzed instalacji („${POZIOM}”)?"; then
   omlx_api POST /admin/api/global-settings "{\"memory_guard_tier\":\"$POZIOM\"}" | grep -q '"success": *true' \
-    && ok "oMLX: poziom rezerwy „$POZIOM”" || uwaga "Nie udało się. Ustaw ręcznie: panel oMLX → Settings → Reserve level: $POZIOM."
+    && ok "oMLX: poziom rezerwy „${POZIOM}”" || uwaga "Nie udało się. Ustaw ręcznie: panel oMLX → Settings → Reserve level: $POZIOM."
 fi
 
 # --- Krok 4: pamięć Dockera -----------------------------------------------------------------------------------
