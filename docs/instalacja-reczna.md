@@ -41,7 +41,7 @@ cd ~/Downloads/firmowe-ai-na-macu-main
 
 ## Etap 2: Docker Desktop
 
-1. Pobierz Docker Desktop dla Apple Silicon: https://www.docker.com/products/docker-desktop/. Jeśli masz Homebrew, możesz też użyć `brew install --cask docker`.
+1. Pobierz Docker Desktop dla Apple Silicon: https://www.docker.com/products/docker-desktop/.
 2. Przeciągnij Docker do Aplikacji i uruchom go. Przy pierwszym uruchomieniu Docker Desktop pokaże kilka okien:
    - umowę licencyjną: zaakceptuj ją (Docker Desktop jest darmowy do nauki i w małych firmach, w większych firmach wymaga płatnej subskrypcji);
    - wybór ustawień: wybierz zalecane („recommended settings”). macOS poprosi wtedy o hasło do Maca, bo Docker instaluje element systemowy;

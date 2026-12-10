@@ -5,7 +5,8 @@
 #   ./instaluj.sh --etap N    tylko etap N (1–7), np. po poprawieniu czegoś ręcznie
 #   ./instaluj.sh --menu      od razu menu (gdy wszystko już działa)
 #
-# Przed każdym pobraniem lub instalacją skrypt mówi, co zrobi, i czeka na „t”. Etapy już zrobione pomija,
+# Docker Desktop i oMLX instalujesz sam ze stron producentów (skrypt je otwiera i sprawdza wynik). Przed każdym
+# pobraniem skrypt mówi, co zrobi, i czeka na „t”. Etapy już zrobione pomija,
 # więc można go uruchamiać wiele razy. Te same etapy, ręcznie: docs/instalacja-reczna.md (ta sama numeracja).
 # bash 3.2 (wbudowany w macOS): bez tablic asocjacyjnych.
 
@@ -131,21 +132,13 @@ etap2() {
   echo "  Docker Desktop uruchamia bramę, ochronę danych i bazę w kontenerach."
   echo "  Pobierz go ze strony: ${B}https://www.docker.com/products/docker-desktop/${X} (wersja „Apple Silicon”)."
   echo "  Licencja: darmowy do nauki i w małych firmach; w większych firmach wymaga płatnej subskrypcji."
-  BREW_OK=
-  if command -v brew >/dev/null 2>&1; then
-    if [ -w "$(brew --prefix 2>/dev/null)" ]; then BREW_OK=1
-    else info "Homebrew na tym Macu należy do innego użytkownika (brak prawa zapisu), więc instalacja przez stronę Dockera."; fi
-  fi
-  if [ -n "$BREW_OK" ] && ! udaj_brak docker && pytaj "Masz Homebrew. Zainstalować Docker Desktop poleceniem: brew install --cask docker?" \
-     && brew install --cask docker; then
-    slad docker_app brew
-  elif pytaj "Otworzyć stronę pobierania Dockera w przeglądarce? Po instalacji wróć tutaj."; then
-    open "https://www.docker.com/products/docker-desktop/"
-    slad docker_app strona
-    read -r -p "  Zainstaluj, uruchom Docker Desktop i zaakceptuj jego licencję, potem naciśnij Enter… " _ || true
-  else
-    blad "Bez Dockera nie da się przejść dalej."
-  fi
+  echo "  Zainstalujesz go sam: skrypt otworzy stronę pobierania i poczeka. Przy pierwszym uruchomieniu Dockera zaakceptuj"
+  echo "  licencję, wybierz zalecane ustawienia (macOS zapyta o hasło do Maca), logowanie do konta Docker możesz pominąć."
+  pytaj "Otworzyć stronę pobierania Dockera w przeglądarce?" || blad "Bez Dockera nie da się przejść dalej. Zainstaluj go i uruchom ten etap jeszcze raz."
+  udaj_brak docker || open "https://www.docker.com/products/docker-desktop/"
+  read -r -p "  Pobierz wersję „Apple Silicon”, przeciągnij Docker do Aplikacji i uruchom go. Gotowe? Naciśnij Enter… " _ || true
+  [ -d /Applications/Docker.app ] || blad "Nie widzę Dockera w Aplikacjach. Zainstaluj go i uruchom ten etap jeszcze raz."
+  slad docker_app strona
   open -a Docker 2>/dev/null
   czekaj "czekam na Dockera (do 3 min)" 180 docker info || blad "Docker nie odpowiada. Uruchom Docker Desktop, a potem ten etap jeszcze raz."
   docker_pamiec
@@ -181,22 +174,20 @@ etap3() {
   else
     echo "  oMLX to darmowa aplikacja (licencja Apache 2.0), która uruchamia modele na GPU Maca: $OMLX_WYDANIA"
     if [ "${MACOS_GL:-$(sw_vers -productVersion | cut -d. -f1)}" -ge 26 ]; then WAR=macos26-27; else WAR=macos15-sequoia; fi
-    DMG_URL="$OMLX_WYDANIA/download/v$OMLX_WERSJA/oMLX-$OMLX_WERSJA-$WAR.dmg"
-    pytaj "Pobrać oMLX $OMLX_WERSJA (ok. 400 MB) z oficjalnych wydań i zainstalować w /Applications?" \
-      || blad "Zainstaluj oMLX ręcznie: $OMLX_WYDANIA (plik .dmg dla Twojego macOS), potem uruchom ten etap jeszcze raz."
-    TMP=$(mktemp -d)
-    curl -fL --progress-bar -o "$TMP/omlx.dmg" "$DMG_URL" || blad "Nie udało się pobrać $DMG_URL"
-    spctl -a -t open --context context:primary-signature "$TMP/omlx.dmg" 2>/dev/null \
-      || blad "Plik oMLX nie przeszedł weryfikacji Apple, więc go nie instaluję. Pobierz ręcznie: $OMLX_WYDANIA"
-    MNT=$(hdiutil attach -nobrowse -readonly "$TMP/omlx.dmg" | tail -1 | awk -F'\t' '{print $NF}')
-    TEAM=$(codesign -dv "$MNT/oMLX.app" 2>&1 | sed -n 's/^TeamIdentifier=//p')
-    if [ "$TEAM" != "$OMLX_TEAM_ID" ] || ! spctl -a "$MNT/oMLX.app" 2>/dev/null; then
-      hdiutil detach -quiet "$MNT"; blad "Podpis aplikacji oMLX się nie zgadza (oczekiwany $OMLX_TEAM_ID), więc jej nie instaluję."
+    PLIK="oMLX-$OMLX_WERSJA-$WAR.dmg"
+    echo "  Zainstalujesz go sam: skrypt otworzy stronę wydania $OMLX_WERSJA i poczeka. Pobierz plik ${B}$PLIK${X},"
+    echo "  otwórz go i przeciągnij oMLX do Aplikacji. Jeszcze go nie uruchamiaj: zrobi to skrypt i podpowie, co kliknąć."
+    pytaj "Otworzyć stronę pobierania oMLX w przeglądarce?" || blad "Zainstaluj oMLX ręcznie: $OMLX_WYDANIA (plik $PLIK), potem uruchom ten etap jeszcze raz."
+    udaj_brak omlx && blad "oMLX nie jest zainstalowany (tryb próby)."
+    open "$OMLX_WYDANIA/tag/v$OMLX_WERSJA"
+    read -r -p "  Gdy oMLX będzie w Aplikacjach, naciśnij Enter… " _ || true
+    [ -d /Applications/oMLX.app ] || blad "Nie widzę oMLX w Aplikacjach. Zainstaluj go i uruchom ten etap jeszcze raz."
+    TEAM=$(codesign -dv /Applications/oMLX.app 2>&1 | sed -n 's/^TeamIdentifier=//p')
+    if [ "$TEAM" != "$OMLX_TEAM_ID" ] || ! spctl -a /Applications/oMLX.app 2>/dev/null; then
+      blad "Podpis aplikacji oMLX się nie zgadza (oczekiwany $OMLX_TEAM_ID). Nie uruchamiaj jej: usuń ją i pobierz ponownie z $OMLX_WYDANIA."
     fi
-    ditto "$MNT/oMLX.app" /Applications/oMLX.app || { hdiutil detach -quiet "$MNT"; blad "Nie udało się skopiować do /Applications."; }
-    hdiutil detach -quiet "$MNT"; rm -rf "$TMP"
     slad omlx_app zainstalowany
-    ok "oMLX $OMLX_WERSJA zainstalowany (podpis $OMLX_TEAM_ID, poświadczony przez Apple)"
+    ok "oMLX zainstalowany (podpis $OMLX_TEAM_ID, poświadczony przez Apple)"
   fi
   if omlx_dziala; then ok "serwer oMLX działa na porcie $(omlx_port)"; return; fi
   udaj_brak omlx && blad "oMLX nie działa (tryb próby)."

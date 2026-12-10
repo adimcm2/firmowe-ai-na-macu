@@ -45,7 +45,7 @@ Wszystkie dalsze polecenia uruchamiasz w tym folderze.
 ./instaluj.sh
 ```
 
-Skrypt przechodzi przez 7 etapów: sprawdzenie Maca, Docker Desktop, oMLX, konfiguracja, model, uruchomienie zestawu i menu pokazów. Przed każdym pobraniem i instalacją mówi, co zrobi, i czeka na odpowiedź „t”. Etapy już ukończone pomija, więc można go uruchamiać wielokrotnie. Pojedynczy etap uruchomisz poleceniem `./instaluj.sh --etap N`, a samo menu poleceniem `./instaluj.sh --menu`.
+Skrypt przechodzi przez 7 etapów: sprawdzenie Maca, Docker Desktop, oMLX, konfiguracja, model, uruchomienie zestawu i menu pokazów. Aplikacji nie instaluje za Ciebie: Docker Desktop i oMLX pobierasz sam ze stron producentów. Skrypt otwiera właściwą stronę, mówi, który plik wybrać, czeka, aż skończysz, i sprawdza wynik (w przypadku oMLX także podpis wydawcy). Przed każdym innym pobraniem (model, obrazy kontenerów) mówi, co zrobi, i czeka na odpowiedź „t”. Etapy już ukończone pomija, więc można go uruchamiać wielokrotnie. Pojedynczy etap uruchomisz poleceniem `./instaluj.sh --etap N`, a samo menu poleceniem `./instaluj.sh --menu`.
 
 **Okna, które zobaczysz po drodze.** Kilka programów przy pierwszym uruchomieniu prosi o Twoją decyzję. Skrypt na nie czeka:
 - **Narzędzia wiersza poleceń** (przy `git clone` na nowym Macu): zgódź się na instalację.
