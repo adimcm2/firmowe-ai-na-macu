@@ -46,7 +46,7 @@ cd ~/Downloads/firmowe-ai-na-macu-main
    - umowę licencyjną: zaakceptuj ją (Docker Desktop jest darmowy do nauki i w małych firmach, w większych firmach wymaga płatnej subskrypcji);
    - wybór ustawień: wybierz zalecane („recommended settings”). macOS poprosi wtedy o hasło do Maca, bo Docker instaluje element systemowy;
    - logowanie do konta Docker i ankietę: możesz je pominąć („Skip” / „Continue without signing in”). Konto nie jest potrzebne.
-3. Opcjonalnie, na Macu z 16 GB: Docker Desktop → Settings → Resources → Memory, ustaw 4–6 GB.
+3. Na Macu z 16–24 GB: Docker Desktop → Settings → Resources → Memory, ustaw **4 GB** i kliknij „Apply & restart”. Domyślnie Docker bierze połowę pamięci Maca i wtedy model lokalny się nie mieści. Kontenerom 4 GB w zupełności wystarcza.
 
 **Sprawdź:** `docker info` wypisuje informacje o serwerze, bez błędu.
 
@@ -66,6 +66,7 @@ oMLX to darmowa aplikacja (licencja Apache 2.0), która uruchamia modele na GPU 
    - kliknij „Start Server” i poczekaj na „All set!”. Okno możesz zamknąć, oMLX działa dalej jako ikona na pasku menu.
 
    Klucz i port są zapisane w pliku `~/.omlx/settings.json`. Gdybyś zapomniał klucza, zobaczysz go w panelu oMLX: http://127.0.0.1:8000/admin → Settings.
+4. Na Macu z 16–24 GB: w panelu oMLX (http://127.0.0.1:8000/admin) → **Settings → Reserve level** wybierz **Aggressive**. Domyślny poziom „Balanced” zostawia dużo pamięci dla macOS i przy działających kontenerach model się nie mieści. „Aggressive” oddaje modelowi prawie całą wolną pamięć; przy wielu otwartych programach Mac może wtedy zwolnić.
 
 **Sprawdź:** `curl -s http://127.0.0.1:8000/health` (albo z Twoim portem) odpowiada bez błędu.
 

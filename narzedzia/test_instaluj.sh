@@ -12,6 +12,12 @@ check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
 for f in instaluj.sh stop.sh usun.sh; do check "składnia $f" "bash -n '$T/$f'"; done
 if command -v shellcheck >/dev/null; then check "shellcheck" "shellcheck -S warning '$T'/instaluj.sh '$T'/stop.sh '$T'/usun.sh"; fi
 
+out=$(cd "$T" && FAM_RAM_GB=16 ./instaluj.sh --etap 1 2>&1)
+check "16 GB: zapowiedź zmian pamięci (Docker i oMLX)" "echo \"\$out\" | grep -q 'Docker: 4 GB' && echo \"\$out\" | grep -q 'Aggressive'"
+check "16 GB: mniejszy model" "echo \"\$out\" | grep -q 'Qwen3.5-4B-4bit'"
+out=$(cd "$T" && FAM_RAM_GB=64 ./instaluj.sh --etap 1 2>&1)
+check "64 GB: bez zmian pamięci" "! echo \"\$out\" | grep -q 'Aggressive'"
+
 out=$(cd "$T" && FAM_UDAJ_BRAK=docker FAM_ODPOWIEDZ=n ./instaluj.sh --etap 2 2>&1); rc=$?
 check "brak Dockera: link do pobrania" "echo \"\$out\" | grep -q 'docker.com'"
 check "brak Dockera: kod wyjścia różny od 0" "[ $rc -ne 0 ]"

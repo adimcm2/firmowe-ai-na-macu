@@ -74,6 +74,17 @@ omlx_api() {  # omlx_api METODA ścieżka [json]
 omlx_dziala() { ! udaj_brak omlx && curl -s -m 3 -o /dev/null "http://127.0.0.1:$(omlx_port)/health"; }
 docker_dziala() { ! udaj_brak docker && command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; }
 model_nazwa() { basename "$1"; }
+ram_gb() { echo "${FAM_RAM_GB:-$(( $(sysctl -n hw.memsize) / 1073741824 ))}"; }
+DOCKER_PAMIEC_GB=4                          # na Macu z ≤ 24 GB: tyle wystarcza kontenerom, reszta zostaje dla modelu
+DOCKER_USTAWIENIA="$HOME/Library/Group Containers/group.com.docker/settings-store.json"
+json_pole() { plutil -extract "$1" raw -o - - 2>/dev/null; }   # json_pole ścieżka.klucza < plik.json
+blad_pamieci() {  # zamienia angielski komunikat oMLX o pamięci na wskazówkę po polsku
+  case "$1" in *"memory ceiling"*|*"memory guard"*|*"does not fit"*)
+    blad "Modelowi zabrakło pamięci: oMLX nie pozwala mu użyć tyle, ile potrzebuje. Uruchom ./instaluj.sh --etap 2, a potem --etap 5,
+    żeby zmniejszyć pamięć Dockera do ${DOCKER_PAMIEC_GB} GB i ustawić w oMLX poziom rezerwy „Aggressive”. Zamknij też programy, które zajmują dużo pamięci
+    (np. przeglądarkę z wieloma kartami). Ręcznie: Docker Desktop → Settings → Resources → Memory oraz panel oMLX → Settings → Reserve level." ;;
+  esac
+}
 
 # --- Etap 1: sprawdzenie Maca ---------------------------------------------------------------------------------
 etap1() {
@@ -83,12 +94,16 @@ etap1() {
   MACOS=$(sw_vers -productVersion); MACOS_GL=${MACOS%%.*}
   [ "$MACOS_GL" -ge 15 ] || blad "oMLX wymaga macOS 15 (Sequoia) lub nowszego, a masz $MACOS."
   ok "macOS $MACOS"
-  RAM_GB=$(( $(sysctl -n hw.memsize) / 1073741824 ))
+  RAM_GB=$(ram_gb)
   WOLNE_GB=$(df -g "$HOME" | awk 'NR==2 {print $4}')
   ok "pamięć: ${RAM_GB} GB, wolne miejsce na dysku: ${WOLNE_GB} GB"
   [ "$WOLNE_GB" -ge "$MIEJSCE_GB" ] || uwaga "Zalecane co najmniej ${MIEJSCE_GB} GB wolnego miejsca. Zwolnij miejsce, bo inaczej pobieranie może się nie udać."
   if [ "$RAM_GB" -lt 16 ]; then
     uwaga "Mniej niż 16 GB pamięci: brama zadziała, ale dla modelu lokalnego może zabraknąć pamięci."
+  fi
+  if [ "$RAM_GB" -le 24 ]; then
+    info "przy ${RAM_GB} GB pamięć trzeba podzielić między kontenery i model. W etapach 2 i 5 skrypt zaproponuje:"
+    info "  Docker: ${DOCKER_PAMIEC_GB} GB pamięci; oMLX: poziom rezerwy „Aggressive” (więcej pamięci dla modelu)."
   fi
   if [ -z "$(env_get LOKALNY_MODEL_REPO)" ]; then
     if [ "$RAM_GB" -ge 24 ]; then MODEL_REPO=$MODEL_24GB; else MODEL_REPO=$MODEL_16GB; fi
@@ -101,12 +116,12 @@ etap1() {
 # --- Etap 2: Docker Desktop -----------------------------------------------------------------------------------
 etap2() {
   ETAP=2; etap 2 "Docker Desktop"
-  if docker_dziala; then ok "Docker działa ($(docker version --format '{{.Server.Version}}' 2>/dev/null))"; return; fi
+  if docker_dziala; then ok "Docker działa ($(docker version --format '{{.Server.Version}}' 2>/dev/null))"; docker_pamiec; return; fi
   if ! udaj_brak docker && [ -d /Applications/Docker.app ]; then
     info "Docker Desktop jest zainstalowany, uruchamiam go."
     open -a Docker
     czekaj "czekam na Dockera (do 3 min)" 180 docker info || blad "Docker się nie uruchomił. Otwórz Docker Desktop ręcznie i uruchom ten etap jeszcze raz."
-    return
+    docker_pamiec; return
   fi
   echo "  Docker Desktop uruchamia bramę, ochronę danych i bazę w kontenerach."
   echo "  Pobierz go ze strony: ${B}https://www.docker.com/products/docker-desktop/${X} (wersja „Apple Silicon”)."
@@ -121,6 +136,28 @@ etap2() {
   fi
   open -a Docker 2>/dev/null
   czekaj "czekam na Dockera (do 3 min)" 180 docker info || blad "Docker nie odpowiada. Uruchom Docker Desktop, a potem ten etap jeszcze raz."
+  docker_pamiec
+}
+
+docker_pamiec() {  # na Macu z ≤ 24 GB: Docker domyślnie bierze połowę pamięci, a model potrzebuje jej więcej
+  local ram mem_gb
+  ram=$(ram_gb); [ "$ram" -le 24 ] || return 0
+  mem_gb=$(( $(docker info --format '{{.MemTotal}}' 2>/dev/null || echo 0) / 1000000000 ))
+  if [ "$mem_gb" -le $((DOCKER_PAMIEC_GB + 1)) ]; then ok "Docker ma przydzielone ok. ${mem_gb} GB pamięci"; return 0; fi
+  echo "  Docker Desktop ma przydzielone ok. ${mem_gb} GB z ${ram} GB pamięci Maca. Kontenerom wystarczy ${DOCKER_PAMIEC_GB} GB,"
+  echo "  a bez tej zmiany dla modelu lokalnego zabraknie pamięci."
+  if pytaj "Zmniejszyć pamięć Dockera do ${DOCKER_PAMIEC_GB} GB? Docker uruchomi się ponownie (ok. minuty)."; then
+    osascript -e 'quit app "Docker"' >/dev/null 2>&1
+    czekaj "zamykam Dockera" 90 sh -c '! pgrep -xq com.docker.backend' || blad "Docker się nie zamknął. Zamknij go ręcznie i uruchom ten etap jeszcze raz."
+    [ -f "$DOCKER_USTAWIENIA" ] || echo '{}' > "$DOCKER_USTAWIENIA"
+    plutil -replace MemoryMiB -integer $((DOCKER_PAMIEC_GB * 1024)) "$DOCKER_USTAWIENIA" \
+      || blad "Nie udało się zapisać ustawień Dockera. Ustaw ręcznie: Docker Desktop → Settings → Resources → Memory: ${DOCKER_PAMIEC_GB} GB."
+    open -a Docker
+    czekaj "czekam na Dockera (do 3 min)" 180 docker info || blad "Docker się nie uruchomił. Otwórz Docker Desktop ręcznie i uruchom ten etap jeszcze raz."
+    ok "Docker ma teraz ok. $(( $(docker info --format '{{.MemTotal}}') / 1000000000 )) GB pamięci"
+  else
+    uwaga "Zmień to ręcznie: Docker Desktop → Settings → Resources → Memory: ${DOCKER_PAMIEC_GB} GB, potem „Apply & restart”."
+  fi
 }
 
 # --- Etap 3: oMLX ---------------------------------------------------------------------------------------------
@@ -167,11 +204,35 @@ etap3() {
   ok "serwer oMLX działa na porcie $(omlx_port)"
 }
 
+omlx_pamiec() {  # na Macu z ≤ 24 GB: poziom rezerwy „Aggressive” zostawia macOS mniej, a modelowi więcej pamięci
+  local ram poziom klucz
+  ram=$(ram_gb); [ "$ram" -le 24 ] || return 0
+  klucz=$(env_get OMLX_API_KEY)
+  [ -n "$klucz" ] || return 0
+  poziom=$(curl -s -m 10 "http://127.0.0.1:$(omlx_port)/admin/api/global-settings" -H "Authorization: Bearer $klucz" | json_pole memory.memory_guard_tier)
+  case "$poziom" in
+    aggressive|custom) ok "oMLX: poziom rezerwy pamięci „$poziom”"; return 0 ;;
+    "") return 0 ;;
+  esac
+  echo "  oMLX ma poziom rezerwy „$poziom”: zostawia dużo pamięci dla macOS i innych programów. Przy ${ram} GB i działających"
+  echo "  kontenerach model się wtedy nie mieści. Poziom „Aggressive” oddaje modelowi prawie całą wolną pamięć"
+  echo "  (przy wielu otwartych programach Mac może wtedy zwolnić)."
+  if pytaj "Ustawić w oMLX poziom rezerwy „Aggressive”?"; then
+    curl -s -m 10 -X POST "http://127.0.0.1:$(omlx_port)/admin/api/global-settings" -H "Authorization: Bearer $klucz" \
+         -H 'Content-Type: application/json' -d '{"memory_guard_tier":"aggressive"}' | grep -q '"success": *true' \
+      && ok "oMLX: poziom rezerwy „Aggressive”" \
+      || uwaga "Nie udało się. Ustaw ręcznie: panel oMLX (http://127.0.0.1:$(omlx_port)/admin) → Settings → Reserve level: Aggressive."
+  else
+    uwaga "Ustawisz to później w panelu oMLX (http://127.0.0.1:$(omlx_port)/admin) → Settings → Reserve level: Aggressive."
+  fi
+}
+
 # --- Etap 5: model --------------------------------------------------------------------------------------------
 etap5() {
   ETAP=5; etap 5 "model lokalny"
   [ -f .env ] || utworz_env
   [ -n "$(env_get OMLX_API_KEY)" ] || blad "Brak OMLX_API_KEY w .env (etap 4)."
+  omlx_pamiec
   WLASNY=$(env_get LOKALNY_MODEL)
   if [ -n "$WLASNY" ] && omlx_api GET /v1/models | grep -q "\"$WLASNY\""; then   # model wybrany wcześniej zostaje
     M=$WLASNY; MODEL_REPO=$(env_get LOKALNY_MODEL_REPO)
@@ -206,7 +267,7 @@ etap5() {
   printf "  … próba odpowiedzi modelu (pierwsze ładowanie do pamięci trwa do minuty) "
   ODP=$(curl -s -m 180 "http://127.0.0.1:$(omlx_port)/v1/chat/completions" -H "Authorization: Bearer $(env_get OMLX_API_KEY)" \
         -H 'Content-Type: application/json' -d "{\"model\":\"$M\",\"messages\":[{\"role\":\"user\",\"content\":\"Powiedz: działa\"}],\"max_tokens\":200}")
-  echo "$ODP" | grep -q '"choices"' && echo "${G}odpowiada${X}" || { echo; blad "Model nie odpowiada: $(echo "$ODP" | head -c 200)"; }
+  echo "$ODP" | grep -q '"choices"' && echo "${G}odpowiada${X}" || { echo; blad_pamieci "$ODP"; blad "Model nie odpowiada: $(echo "$ODP" | head -c 200)"; }
 }
 
 # --- Etap 4: konfiguracja (.env) ------------------------------------------------------------------------------

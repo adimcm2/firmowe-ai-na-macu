@@ -20,3 +20,14 @@ def test_model_not_loaded():
 def test_wrong_omlx_key():
     ok, msg = opisz_lokalny(401, "AuthenticationError: OpenAIException - Invalid API key")
     assert not ok and "OMLX_API_KEY" in msg
+
+
+def test_not_enough_memory_for_model():
+    ok, msg = opisz_lokalny(400, "litellm.BadRequestError: OpenAIException - oMLX prefill memory guard rejected this "
+                                 "prompt: Prefill would require ~3.38 GB peak")
+    assert not ok and "pamięci" in msg and "Aggressive" in msg
+
+
+def test_model_does_not_fit_under_ceiling():
+    ok, msg = opisz_lokalny(507, "Model 'Qwen3.5-4B-4bit' (2.97GB) does not fit under the dynamic memory ceiling (2.48GB).")
+    assert not ok and "Docker" in msg and "LOKALNY_MODEL" not in msg

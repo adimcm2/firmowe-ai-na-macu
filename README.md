@@ -51,6 +51,7 @@ Skrypt przechodzi przez 7 etapów: sprawdzenie Maca, Docker Desktop, oMLX, konfi
 - **Narzędzia wiersza poleceń** (przy `git clone` na nowym Macu): zgódź się na instalację.
 - **Docker Desktop**: zaakceptuj umowę licencyjną, wybierz zalecane ustawienia (macOS poprosi o hasło do Maca), logowanie do konta Docker i ankietę możesz pominąć.
 - **oMLX, okno powitalne**: kliknij „Get Started”, port i folder na modele zostaw domyślne, w polu „API Key” kliknij przycisk generowania losowego klucza, potem „Start Server”. Klucza nie musisz przepisywać: skrypt zapyta, czy może go odczytać z ustawień oMLX. Ten sam klucz jest hasłem do panelu oMLX.
+- **Pamięć na Macu z 16–24 GB**: Docker Desktop domyślnie zajmuje połowę pamięci Maca i wtedy dla modelu jej brakuje. Skrypt zaproponuje dwie zmiany: w etapie 2 pamięć Dockera 4 GB (Docker uruchomi się ponownie), w etapie 5 poziom rezerwy „Aggressive” w oMLX, dzięki któremu model może użyć prawie całej wolnej pamięci. Zgódź się na obie.
 
 Jak to sprawdziliśmy: skrypt przeszedł wszystkie etapy na świeżo pobranej kopii repozytorium, na Macu z procesorem Apple, na którym Docker i oMLX były już zainstalowane. Instalację Dockera i oMLX od zera sprawdziliśmy tylko w trybie próbnym (skrypt udaje, że ich nie ma), bez faktycznej instalacji. Jeśli na tym etapie coś pójdzie nie tak, dokończ ręcznie według instrukcji poniżej.
 
@@ -123,7 +124,7 @@ Brama wyłącza w modelu lokalnym tryb rozumowania (`enable_thinking: false` w `
 
 Sprawdziliśmy też dwa inne modele, ale nie polecamy ich jako domyślnych: Bielik 4.5B (najlepiej pisze po polsku, ale nie korzysta z narzędzi asystenta) i Gemma 4 E4B (dopytuje, zamiast działać). Do samych pokazów oba wystarczą.
 
-Zużycie pamięci w trakcie pracy (pomiar z 10.12.2026): kontenery razem ok. 2,1 GB (LiteLLM ok. 1 GB, Presidio ok. 0,6 GB, Phoenix ok. 0,5 GB, pozostałe poniżej 0,1 GB) plus model. Na Macu z 16 GB zostaje wystarczająco dużo pamięci na system i przeglądarkę.
+Zużycie pamięci w trakcie pracy (pomiar z 10.12.2026): kontenery razem ok. 2,1 GB (LiteLLM ok. 1 GB, Presidio ok. 0,6 GB, Phoenix ok. 0,5 GB, pozostałe poniżej 0,1 GB) plus model. Na Macu z 16 GB wystarcza to pod dwoma warunkami: Docker ma przydzielone 4 GB, a oMLX poziom rezerwy „Aggressive” (skrypt ustawia oba za Twoją zgodą). Przy domyślnych ustawieniach oMLX odmawia wczytania modelu, bo liczy, że brakuje mu pamięci.
 
 ## Jak to działa i czego nie robi
 

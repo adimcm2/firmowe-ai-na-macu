@@ -12,6 +12,10 @@ def opisz_lokalny(code, text):
     low = text.lower()
     if code == 200:
         return True, "model lokalny odpowiada"
+    if "memory guard" in low or "memory ceiling" in low or "does not fit" in low:
+        return False, ("modelowi zabrakło pamięci: zmniejsz pamięć Dockera do 4 GB (Docker Desktop → Settings → Resources) "
+                       "i ustaw w oMLX poziom rezerwy „Aggressive” (panel oMLX → Settings → Reserve level). "
+                       "Zrobi to za Ciebie: ./instaluj.sh --etap 2, potem --etap 5")
     if "api key" in low or "authentication" in low or code == 401:
         return False, ("oMLX odrzuca klucz: wpisz w .env OMLX_API_KEY taki jak w oMLX (panel http://127.0.0.1:8000/admin → Settings), "
                        "potem: docker compose up -d")
