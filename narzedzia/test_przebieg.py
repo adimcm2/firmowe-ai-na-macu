@@ -83,6 +83,16 @@ def test_session_without_spans_explains_what_to_do():
     assert "nie zapisał" in plain(kroki_sesji([], None))
 
 
+def test_seed_examples_cover_every_mechanism_once_or_more():
+    import pokaz
+    kinds = [p[0] for p in pokaz.PRZYKLADY]
+    for kind in ("zwykłe, lokalnie", "zwykłe, chmura", "anonimizacja", "guardrail zespołu", "brak dostępu",
+                 "guardrail treści"):
+        assert kind in kinds
+    assert all(team in pokaz.KLUCZE for _, team, _, _ in pokaz.PRZYKLADY)
+    assert not any(team == "budzet" for _, team, _, _ in pokaz.PRZYKLADY)   # seeding must not touch budgets
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_"):

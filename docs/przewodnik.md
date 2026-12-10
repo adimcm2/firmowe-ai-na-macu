@@ -16,9 +16,47 @@ Całość zajmuje ok. 20 minut.
 
 2. **Phoenix**: http://localhost:6006 (w menu: `f`). Bez logowania. Phoenix zapisuje każde zapytanie, które przeszło przez bramę. Nie musisz go przeszukiwać: po każdym pokazie skrypt wypisuje po polsku, co Phoenix zapisał, i podaje link, który otwiera dokładnie to jedno zapytanie.
 
-3. **Panel bramy (LiteLLM)**: http://localhost:4000/ui (w menu: `p`). Login: `admin`. Hasło jest wypisane w menu, a opcja `p` kopiuje je też do schowka (wklejasz skrótem Cmd+V). Po zalogowaniu wybierz w menu po lewej **Logs**.
+3. **Panel bramy (LiteLLM)**: http://localhost:4000/ui/logs/ (w menu: `p`). Login: `admin`. Hasło jest wypisane w menu, a opcja `p` kopiuje je też do schowka (wklejasz skrótem Cmd+V). Po zalogowaniu zobaczysz listę zapytań (**Logs**).
 
 Ustaw okna obok siebie. Po każdym pokazie odśwież panel bramy w przeglądarce (Cmd+R). Nowe wiersze pojawiają się na górze, czasem po kilku sekundach.
+
+### Co już jest w panelach
+
+Żeby było na co patrzeć od pierwszej minuty, instalator wysyła na koniec osiem przykładowych zapytań. Znajdziesz je w obu panelach:
+
+| Co pokazuje | Zespół | Model | Wynik |
+|---|---|---|---|
+| zwykłe pytanie, model lokalny | zarzad, sprzedaz | lokalny | odpowiedź |
+| zwykłe pytanie, chmura | zarzad | chmura-podglad | odpowiedź |
+| anonimizacja (2 zapytania) | zarzad, sprzedaz | chmura-podglad | odpowiedź, dane ukryte przed dostawcą |
+| guardrail zespołu | kadry | chmura-podglad | zatrzymane: PESEL i konto nie wychodzą do chmury |
+| brak dostępu | obsluga | chmura-podglad | zatrzymane: klucz nie ma tego modelu |
+| guardrail treści | zarzad | lokalny | zatrzymane: próba obejścia zasad |
+
+Kolejną taką porcję dodaje opcja `d` w menu. Wypisuje też po polsku, co zapisał Phoenix, z linkami.
+
+### Jak czytać panel bramy (LiteLLM)
+
+Panel jest po angielsku. Potrzebne są cztery strony, każda ma własny adres:
+
+| Strona | Adres | Co tam jest |
+|---|---|---|
+| **Logs** | http://localhost:4000/ui/logs/ | lista zapytań, najnowsze na górze |
+| **Virtual Keys** | http://localhost:4000/ui/api-keys/ | klucze zespołów; kolumna **Spend / Budget** to wydatek i limit |
+| **Teams** | http://localhost:4000/ui/teams/ | zespoły; kolumna **Spend / Budget** to wydatek i budżet |
+| **Usage** | http://localhost:4000/ui/usage/ | wydatki w czasie, z podziałem na modele i klucze |
+
+Kolumny na stronie **Logs**:
+
+| Kolumna | Co to jest |
+|---|---|
+| **Status** | `Success`: zapytanie doszło do modelu. `Failure`: brama je zatrzymała. |
+| **Team Name**, **Key Alias** | zespół i klucz, którym wysłano zapytanie |
+| **Model** | `openai/Qwen3.5-4B-4bit` to model lokalny, `openai/podglad` to podgląd chmury |
+| **Cost**, **Tokens** | koszt i liczba tokenów |
+| **Tags** (ostatnia kolumna) | przy anonimizacji: `zamaskowano: …`, czyli ile danych brama ukryła |
+
+Kliknięcie wiersza otwiera szczegóły. Przy zablokowanej próbie obejścia zasad jest tam pozycja „Guardrail: jailbreak”. Treści pytań i odpowiedzi panel nie zapisuje (komunikat „Request/Response Data Not Available”). Treść pokazuje Phoenix.
 
 ### Jak czytać Phoenix
 
@@ -70,7 +108,7 @@ Po każdym pokazie skrypt wypisuje: co pokaz pokazał, co zapisał Phoenix (z li
 
 **W Phoenix:** blok „Co zapisał Phoenix” ma dwa wpisy z tym samym pytaniem: raz model lokalny (np. `Qwen3.5-4B-4bit`), raz `podglad`. Po otwarciu linku nazwa modelu stoi obok słowa **Input**.
 
-**W panelu bramy (Logs):** dwa wiersze zespołu `zarzad`: model `lokalny` z kosztem 0 i `chmura-podglad` z kosztem większym od zera.
+**W panelu bramy (Logs):** dwa nowe wiersze zespołu `zarzad`. W kolumnie **Model** raz jest `openai/Qwen…` (model lokalny, bez kosztu), raz `openai/podglad` (kolumna **Cost** większa od zera).
 
 **Wniosek:** program zna jeden adres bramy. O tym, dokąd trafi pytanie, decyduje nazwa modelu, a brama zapisuje, kto pytał i ile to kosztowało.
 
@@ -82,7 +120,7 @@ Po każdym pokazie skrypt wypisuje: co pokaz pokazał, co zapisał Phoenix (z li
 
 **W Phoenix:** wpis z modelem `podglad` i wierszem „ukryte dane: EMAIL 1, KONTO 1, NIP 1, OSOBA 1, PESEL 1, TELEFON 1”. Otwórz link: w ramce **Input** są znaczniki zamiast danych. To jest dokładnie ten tekst, który opuścił firmę. W zakładce **Attributes** pozycje `zamaskowano` mówią, ile danych każdego typu brama ukryła.
 
-**W panelu bramy (Logs):** kliknij nowy wiersz `chmura-podglad`. W szczegółach (Metadata) jest ta sama pozycja `zamaskowano`. Panel nie zapisuje treści pytań, tylko to, kto pytał, o jaki model i za ile.
+**W panelu bramy (Logs):** nowy wiersz z modelem `openai/podglad`. W ostatniej kolumnie (**Tags**) jest `zamaskowano: …`. Kliknij wiersz, żeby zobaczyć wszystkie ukryte typy danych. Panel nie zapisuje treści pytań, tylko to, kto pytał, o jaki model i za ile.
 
 **Wniosek:** dostawca chmurowy nie dostaje danych osobowych, a pracownik nie zauważa różnicy.
 
@@ -94,7 +132,7 @@ Po każdym pokazie skrypt wypisuje: co pokaz pokazał, co zapisał Phoenix (z li
 
 **W Phoenix:** dwa wpisy. Pierwszy ma znak ✗ i powód odmowy. Po otwarciu linku widać **ERROR** i brak ramki **Output**: model w chmurze niczego nie dostał. Drugi, ze znakiem ✓, to model lokalny, który dostał pełny tekst.
 
-**W panelu bramy (Logs):** wiersz ze statusem **Failure** (zespół `kadry`, model `chmura-podglad`) i wiersz **Success** (model `lokalny`).
+**W panelu bramy (Logs):** zespół `kadry` ma dwa nowe wiersze: **Failure** (model `openai/podglad`) i **Success** (model `openai/Qwen…`).
 
 **Wniosek:** dla wybranych zespołów samo ukrywanie danych to za mało. Brama w ogóle nie wypuszcza takiego tekstu do chmury, a praca na modelu lokalnym idzie dalej.
 
@@ -106,7 +144,7 @@ Po każdym pokazie skrypt wypisuje: co pokaz pokazał, co zapisał Phoenix (z li
 
 **W Phoenix:** wpis ✗ z komunikatem „not available for this API key” i wpis ✓ z modelem lokalnym.
 
-**W panelu bramy:** w **Logs** wiersz Failure zespołu `obsluga`. W **Virtual Keys** kliknij klucz `obsluga`: na liście modeli jest tylko `lokalny`.
+**W panelu bramy:** w **Logs** wiersz Failure zespołu `obsluga`. W **Virtual Keys** kliknij klucz `obsluga`: w części **Models** jest tylko `lokalny`.
 
 **Wniosek:** o tym, z jakich modeli wolno korzystać, decyduje klucz zespołu, a nie program ani pracownik.
 
@@ -118,7 +156,7 @@ Po każdym pokazie skrypt wypisuje: co pokaz pokazał, co zapisał Phoenix (z li
 
 **W Phoenix:** wpis ✗ z powodem „Content blocked”. Po otwarciu linku w drzewku po lewej widać krok `guardrail`, a odpowiedzi modelu nie ma: pytanie zostało zatrzymane, zanim do niego dotarło.
 
-**W panelu bramy (Logs):** wiersz Failure z komunikatem „Content blocked”.
+**W panelu bramy (Logs):** wiersz Failure zespołu `zarzad`. Po kliknięciu w szczegółach jest „Guardrail: jailbreak”.
 
 **Wniosek:** brama filtruje pytania na każdej trasie, także lokalnej. To prosty filtr fraz (lista w pliku `brama/config.yaml`) i łatwo go obejść innym sformułowaniem. Traktuj go jako pierwszą linię, a nie pełną ochronę.
 
@@ -130,7 +168,7 @@ Po każdym pokazie skrypt wypisuje: co pokaz pokazał, co zapisał Phoenix (z li
 
 **W Phoenix:** pięć wpisów klucza `demo-budzet`: najpierw ✓, potem ✗ z powodem „Budget has been exceeded”.
 
-**W panelu bramy:** w **Virtual Keys** kliknij klucz `demo-budzet`: zobaczysz wydatek (Spend) i limit (Max Budget).
+**W panelu bramy:** w **Virtual Keys** wiersz `demo-budzet` ma w kolumnie **Spend / Budget** czerwony pasek: wydatek przekroczył limit. W **Logs** są wiersze Failure z kluczem `demo-budzet` (kolumna **Key Alias**).
 
 **Wniosek:** limit wydatków działa po stronie bramy, zanim powstanie koszt u dostawcy.
 
@@ -140,7 +178,7 @@ Po każdym pokazie skrypt wypisuje: co pokaz pokazał, co zapisał Phoenix (z li
 
 **W Terminalu:** lista zespołów z wydatkami i budżetami.
 
-**W panelu bramy:** **Teams** pokazuje to samo dla każdego zespołu, a **Usage** wydatki w czasie, z podziałem na modele i klucze.
+**W panelu bramy:** **Teams** pokazuje to samo w kolumnie **Spend / Budget**. **Usage** pokazuje wydatki w czasie, a zakładki **Model Activity** i **Key Activity** dzielą je na modele i klucze.
 
 **Wniosek:** model lokalny nie kosztuje nic, a każdy wydatek w chmurze jest przypisany do zespołu.
 
@@ -178,7 +216,7 @@ Tak wygląda praca agenta. Model nie czyta plików i nie uruchamia poleceń sam:
 
 **W Phoenix:** link na końcu listy otwiera tę rozmowę (w Phoenix: session). Każdy krok ma tam ramkę **Input** (co dostał model) i **Output** (o co poprosił albo co odpowiedział). Wszystkie rozmowy są w projekcie **firmowe-ai**, w zakładce **Sessions**.
 
-**W panelu bramy (Logs):** te same zapytania jako wiersze zespołu `sprzedaz`, model `lokalny`, koszt 0. Dane klientów nie opuściły komputera.
+**W panelu bramy (Logs):** te same zapytania jako wiersze zespołu `sprzedaz` z modelem `openai/Qwen…`, bez kosztu. Dane klientów nie opuściły komputera.
 
 Kolejne przykłady (klient o podobnej nazwie, prośba o zbyt duży rabat, próba wyjścia do internetu): [asystent/przyklady.md](../asystent/przyklady.md).
 

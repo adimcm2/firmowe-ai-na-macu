@@ -106,11 +106,14 @@ docker compose up -d --build                     # pierwszy raz: pobiera i buduj
 docker compose ps                                # litellm i presidio: stan healthy (Presidio potrzebuje ok. minuty)
 docker compose run --rm narzedzia klucze         # zespoły, klucze demonstracyjne, budżety
 docker compose run --rm narzedzia sprawdz        # kontrola całości
+docker compose run --rm narzedzia pokaz przyklady  # osiem przykładowych zapytań, żeby w panelach było co oglądać
 ```
 
 **Sprawdź:** `sprawdz` kończy się komunikatem „Wszystko działa.” Jeśli coś jest nie tak, wypisze, co i jak poprawić (więcej w `docs/problemy.md`).
 
 ## Etap 7: pokazy i asystent
+
+Opis każdego pokazu, razem z tym, co oglądać w Phoenix i w panelu bramy: [przewodnik](przewodnik.md).
 
 Pokazy z prelekcji:
 

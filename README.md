@@ -69,6 +69,8 @@ Najwygodniej uruchamiać pokazy z menu. Pokazuje ono adresy paneli, login i has�
 ./instaluj.sh --menu
 ```
 
+Instalator wysyła na koniec osiem przykładowych zapytań (zwykłe, z anonimizacją i zatrzymane przez guardraile), więc oba panele od razu mają co pokazać.
+
 Te same pokazy jako pojedyncze polecenia:
 
 ```bash
@@ -80,6 +82,7 @@ docker compose run --rm narzedzia pokaz jailbreak   # próba obejścia zasad
 docker compose run --rm narzedzia pokaz budzet      # klucz z małym budżetem
 docker compose run --rm narzedzia pokaz koszty      # wydatki zespołów
 docker compose run --rm narzedzia pokaz asystent    # ostatnia rozmowa z asystentem ofert krok po kroku
+docker compose run --rm narzedzia pokaz przyklady   # osiem przykładowych zapytań, żeby w panelach było co oglądać
 docker compose run --rm narzedzia sprawdz           # czy wszystko działa
 docker compose run --rm narzedzia test              # testy bramy (bez kosztów)
 ```
@@ -92,7 +95,7 @@ Wszystkie hasła są zapisane tylko na Twoim komputerze, w pliku `.env` w folder
 
 | Narzędzie | Adres | Jak się zalogować |
 |---|---|---|
-| Panel bramy (LiteLLM) | http://localhost:4000/ui | login: `admin`, hasło: losowe, wypisane na górze menu (`./instaluj.sh --menu`). Opcja `p` otwiera panel i kopiuje hasło do schowka (wklejasz skrótem Cmd+V). Bez menu: `grep UI_PASSWORD .env`. Po zalogowaniu: **Logs**. |
+| Panel bramy (LiteLLM) | http://localhost:4000/ui | login: `admin`, hasło: losowe, wypisane na górze menu (`./instaluj.sh --menu`). Opcja `p` otwiera panel i kopiuje hasło do schowka (wklejasz skrótem Cmd+V). Bez menu: `grep UI_PASSWORD .env`. Lista zapytań: http://localhost:4000/ui/logs/. |
 | Przebieg zapytań (Phoenix) | http://localhost:6006 | bez logowania. Kliknij projekt `firmowe-ai`. Zakładka **Spans**: każde zapytanie, **Sessions**: rozmowy z asystentem. |
 | Asystent ofert (opencode) | w Terminalu: `./asystent/start.sh sprzedaz` | bez logowania. Skrypt sam podaje klucz wybranego zespołu (`sprzedaz`, `obsluga`, `zarzad`, `kadry`). |
 | oMLX (model) | ikona na pasku menu, panel: http://127.0.0.1:8000/admin | do panelu logujesz się kluczem API ustawionym w oknie powitalnym oMLX. Skrypt za Twoją zgodą przepisuje ten klucz do `.env` jako `OMLX_API_KEY`. |

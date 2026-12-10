@@ -355,6 +355,8 @@ etap6() {
   docker compose --progress quiet run --rm -T narzedzia klucze </dev/null >/dev/null 2>&1 && ok "klucze zespołów założone" || blad "Nie udało się założyć kluczy: docker compose run --rm narzedzia klucze"
   czekaj "czekam na Presidio (wczytuje modele językowe)" 180 docker compose exec -T presidio python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5002/health', timeout=3)"
   docker compose --progress quiet run --rm -T narzedzia sprawdz </dev/null || blad "Kontrola zestawu wykazała problemy (lista wyżej)."
+  echo; docker compose --progress quiet run --rm -T narzedzia pokaz przyklady </dev/null \
+    || uwaga "Nie udało się dodać przykładowych zapytań. Dodasz je później: w menu opcja „d”."
 }
 
 baza_przyjmuje_haslo() {  # hasło z .env pasuje do bazy? (połączenie przez sieć kontenera, bo lokalne nie pyta o hasło)
@@ -403,6 +405,7 @@ instaluj_opencode() {
 panele() {  # adresy i dane logowania na widoku: to zestaw do nauki, panele słuchają tylko na tym komputerze
   echo "  ${B}Panele w przeglądarce${X} (zostaw je otwarte obok Terminala i odświeżaj po każdym pokazie):"
   echo "   Panel bramy (LiteLLM)  http://localhost:4000/ui   login: $(env_get UI_USERNAME)   hasło: $(env_get UI_PASSWORD)"
+  echo "     po zalogowaniu:      http://localhost:4000/ui/logs/   (lista zapytań: kto, jaki model, wynik, koszt)"
   echo "   Phoenix (przebieg)     http://localhost:6006      bez logowania, projekt: firmowe-ai"
 }
 zestaw_dziala() { docker compose ps --services --status running 2>/dev/null | grep -q litellm; }
@@ -445,6 +448,7 @@ menu() {
     echo "   7) koszty     wydatki zespołów"
     echo "   a) asystent ofert w opencode (zespół sprzedaży)     k) kroki ostatniej rozmowy z asystentem"
     echo "   p) otwórz panel bramy (hasło trafi też do schowka)   f) otwórz Phoenix"
+    echo "   d) dodaj przykładowe zapytania (żeby w panelach było co oglądać)"
     echo "   s) sprawdź zestaw   t) testy   z) zatrzymaj kontenery i wyjdź   q) wyjdź"
     read -r -p "  Wybór: " w || { echo; koniec_menu; return; }   # koniec wejścia (Ctrl+D, potok)
     case "$w" in
@@ -460,10 +464,11 @@ menu() {
            echo; narzedzia pokaz asystent   # po wyjściu z opencode: co asystent zrobił, krok po kroku
          fi ;;
       k) narzedzia pokaz asystent ;;
+      d) narzedzia pokaz przyklady ;;
       p) env_get UI_PASSWORD | tr -d '\n' | pbcopy
          echo "  Otwieram http://localhost:4000/ui   login: $(env_get UI_USERNAME)   hasło: $(env_get UI_PASSWORD)   (hasło jest też w schowku: Cmd+V)"
-         echo "  Po zalogowaniu wybierz w menu po lewej „Logs”: każde zapytanie to jeden wiersz."
-         open http://localhost:4000/ui ;;
+         echo "  Po zalogowaniu otworzy się lista zapytań (Logs): każde zapytanie to jeden wiersz."
+         open http://localhost:4000/ui/logs/ ;;
       f) echo "  Otwieram http://localhost:6006 (bez logowania). Kliknij projekt „firmowe-ai”: każde zapytanie to jeden wiersz."
          open http://localhost:6006 ;;
       s) narzedzia sprawdz ;;
