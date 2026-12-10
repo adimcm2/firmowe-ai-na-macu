@@ -73,6 +73,9 @@ rm -rf "$T2"
 T3=$(mktemp -d); cp "$T"/odinstaluj.sh "$T"/compose.yaml "$T3"/
 przygotuj() {  # $1: czy instalator zapisał opencode i Dockera w śladzie
   rm -rf "$T3/dom" "$T3/.env" "$T3/.zainstalowane"; mkdir -p "$T3/dom/.local/bin"
+  mkdir -p "$T3/dom/.omlx/cache/a" "$T3/dom/.local/share/opencode" "$T3/dom/Downloads"
+  : > "$T3/dom/.omlx/cache/a/plik"; : > "$T3/dom/.omlx/settings.json"; : > "$T3/dom/.local/share/opencode/opencode.db"
+  : > "$T3/dom/Downloads/Docker.dmg"; : > "$T3/dom/Downloads/oMLX-0.8.5-macos26-27.dmg"
   echo '#!/bin/sh' > "$T3/dom/.local/bin/opencode"; echo "OMLX_API_KEY=k" > "$T3/.env"
   [ "$1" = slad ] && printf 'opencode=zainstalowany\ndocker_app=strona\n' > "$T3/.zainstalowane"
   return 0
@@ -81,13 +84,18 @@ przygotuj slad
 out=$(cd "$T3" && HOME="$T3/dom" FAM_UDAJ_BRAK=docker,omlx FAM_ODPOWIEDZ=n ./odinstaluj.sh 2>&1)
 check "odinstaluj, odpowiedź „n”: nic nie usunięte" "[ -f '$T3/.env' ] && [ -f '$T3/dom/.local/bin/opencode' ] && [ -f '$T3/.zainstalowane' ]"
 check "odinstaluj: opis usunięcia Docker Desktop" "echo \"\$out\" | grep -q 'Docker Desktop'"
+check "odinstaluj, „n”: pamięć podręczna oMLX i historia opencode zostają" "[ -f '$T3/dom/.omlx/cache/a/plik' ] && [ -f '$T3/dom/.local/share/opencode/opencode.db' ]"
+check "odinstaluj: wskazuje pobrane pliki instalacyjne" "echo \"\$out\" | grep -q 'Docker.dmg' && echo \"\$out\" | grep -q 'oMLX-0.8.5-macos26-27.dmg'"
 out=$(cd "$T3" && HOME="$T3/dom" FAM_UDAJ_BRAK=docker,omlx FAM_ODPOWIEDZ=t ./odinstaluj.sh 2>&1)
 check "odinstaluj, „t”: opencode z instalatora usunięty" "[ ! -e '$T3/dom/.local/bin/opencode' ]"
 check "odinstaluj, „t”: .env usunięty" "[ ! -e '$T3/.env' ]"
+check "odinstaluj, „t”: pamięć podręczna oMLX usunięta, ustawienia oMLX zostają" "[ ! -e '$T3/dom/.omlx/cache' ] && [ -f '$T3/dom/.omlx/settings.json' ]"
+check "odinstaluj, „t”: historia opencode z instalatora usunięta" "[ ! -e '$T3/dom/.local/share/opencode' ]"
+check "odinstaluj: bez Dockera nie próbuje go uruchamiać" "! echo \"\$out\" | grep -q 'czekam na Dockera'"
 check "odinstaluj, „t”: w śladzie zostaje tylko to, czego skrypt nie cofnął" "[ \"\$(cat '$T3/.zainstalowane')\" = 'docker_app=strona' ]"
 przygotuj bez
 out=$(cd "$T3" && HOME="$T3/dom" FAM_UDAJ_BRAK=docker,omlx FAM_ODPOWIEDZ=t ./odinstaluj.sh 2>&1)
-check "odinstaluj: cudzy opencode zostaje" "[ -f '$T3/dom/.local/bin/opencode' ]"
+check "odinstaluj: cudzy opencode zostaje" "[ -f '$T3/dom/.local/bin/opencode' ] && [ -f '$T3/dom/.local/share/opencode/opencode.db' ]"
 check "odinstaluj: Docker sprzed instalacji zostaje" "echo \"\$out\" | grep -q 'był na tym Macu przed instalacją'"
 rm -rf "$T3"
 

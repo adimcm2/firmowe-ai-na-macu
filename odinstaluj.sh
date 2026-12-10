@@ -113,7 +113,7 @@ else
 fi
 
 # --- Krok 3: poziom rezerwy pamięci w oMLX --------------------------------------------------------------------
-krok 3 "ustawienie pamięci w oMLX"
+krok 3 "oMLX: ustawienie pamięci i pamięć podręczna"
 POZIOM=$(slad_get omlx_poziom_przed)
 if [ -z "$POZIOM" ]; then
   info "Instalator nie zmieniał ustawień oMLX."
@@ -122,6 +122,26 @@ elif ! omlx_dziala || [ -z "$(env_get OMLX_API_KEY)" ]; then
 elif pytaj "Przywrócić w oMLX poziom rezerwy pamięci sprzed instalacji („${POZIOM}”)?"; then
   omlx_api POST /admin/api/global-settings "{\"memory_guard_tier\":\"$POZIOM\"}" | grep -q '"success": *true' \
     && { slad_usun omlx_poziom_przed; ok "oMLX: poziom rezerwy „${POZIOM}”"; } || uwaga "Nie udało się. Ustaw ręcznie: panel oMLX → Settings → Reserve level: $POZIOM."
+fi
+
+# Pamięć podręczna oMLX: pliki tymczasowe, które przyspieszają kolejne odpowiedzi. Rosną z każdą rozmową
+# (po jednym dniu pokazów to kilka GB) i oMLX odtwarza je sam, więc można je bezpiecznie usunąć.
+PODRECZNA="$HOME/.omlx/cache"
+if [ -d "$PODRECZNA" ] && [ -n "$(ls -A "$PODRECZNA" 2>/dev/null)" ]; then
+  ROZMIAR=$(du -sh "$PODRECZNA" 2>/dev/null | cut -f1 | tr -d ' ')
+  echo "  oMLX trzyma na dysku pamięć podręczną rozmów (${ROZMIAR}, folder ~/.omlx/cache). To pliki tymczasowe:"
+  echo "  oMLX odtworzy je sam. Żeby je usunąć, trzeba najpierw zamknąć oMLX (model przestanie działać)."
+  if pytaj "Zamknąć oMLX i usunąć jego pamięć podręczną (${ROZMIAR})?"; then
+    if omlx_dziala; then
+      osascript -e 'tell application id "app.omlx" to quit' >/dev/null 2>&1
+      for _ in $(seq 1 10); do omlx_dziala || break; sleep 2; done
+    fi
+    if omlx_dziala; then
+      uwaga "oMLX nadal działa. Zamknij go (ikona na pasku menu → Quit oMLX) i uruchom ten skrypt jeszcze raz."
+    else
+      rm -rf "$HOME/.omlx/cache" && ok "pamięć podręczna oMLX usunięta (${ROZMIAR})"
+    fi
+  fi
 fi
 
 # --- Krok 4: pamięć Dockera -----------------------------------------------------------------------------------
@@ -133,7 +153,9 @@ elif udaj_brak docker || [ ! -f "$DOCKER_USTAWIENIA" ]; then
   info "Nie ma pliku ustawień Docker Desktop. Pamięć zmienisz w Docker Desktop → Settings → Resources → Memory."
 else
   if [ "$PAMIEC" = domyslna ]; then OPIS="ustawienie domyślne (połowa pamięci Maca)"; else OPIS="$((PAMIEC / 1024)) GB"; fi
-  if pytaj "Przywrócić pamięć Dockera sprzed instalacji: $OPIS? Docker uruchomi się ponownie (ok. minuty)."; then
+  if [ ! -d /Applications/Docker.app ]; then   # Dockera już nie ma: nie ma czego uruchamiać ani przywracać
+    info "Docker Desktop nie jest zainstalowany, więc nie ma czego przywracać."
+  elif pytaj "Przywrócić pamięć Dockera sprzed instalacji: $OPIS? Docker uruchomi się ponownie (ok. minuty)."; then
     sleep 10   # Docker zapisuje zmiany z kroku 1 na dysk z opóźnieniem; zamknięty za szybko przywróciłby usunięte dane
     osascript -e 'quit app "Docker"' >/dev/null 2>&1
     for _ in $(seq 1 30); do pgrep -xq com.docker.backend || break; sleep 3; done
@@ -165,7 +187,12 @@ elif [ ! -e "$OPENCODE" ]; then
   info "opencode już usunięty."
 elif pytaj "Usunąć opencode zainstalowany przez instalator ($OPENCODE)?"; then
   rm -f "$OPENCODE" && { slad_usun opencode; ok "opencode usunięty"; }
-  info "Ustawienia i historia opencode (jeśli są) leżą w ~/.local/share/opencode i ~/.config/opencode."
+  rmdir "$HOME/.local/bin" 2>/dev/null   # tylko gdy pusty
+  if { [ -e "$HOME/.local/share/opencode" ] || [ -e "$HOME/.config/opencode" ] || [ -e "$HOME/.cache/opencode" ] || [ -e "$HOME/.local/state/opencode" ]; } \
+     && pytaj "Usunąć też historię rozmów i ustawienia opencode (~/.local/share/opencode i podobne)?"; then
+    rm -rf "$HOME/.local/share/opencode" "$HOME/.config/opencode" "$HOME/.cache/opencode" "$HOME/.local/state/opencode"
+    ok "historia i ustawienia opencode usunięte"
+  fi
 fi
 
 # --- Krok 6: plik .env ----------------------------------------------------------------------------------------
@@ -195,6 +222,11 @@ elif [ "$(slad_get omlx_app)" = zainstalowany ]; then
   echo "    z Aplikacji do Kosza. Ustawienia i klucz API są w folderze ~/.omlx, modele w folderze wybranym w oknie powitalnym."
 else
   echo "  • oMLX był na tym Macu przed instalacją albo nie wiem, kto go zainstalował, więc zostaje razem z jego modelami."
+fi
+PLIKI=$(ls "$HOME"/Downloads/Docker*.dmg "$HOME"/Downloads/oMLX-*.dmg 2>/dev/null)
+if [ -n "$PLIKI" ]; then
+  echo "  • W folderze Pobrane zostały pliki instalacyjne (ok. 1 GB). Możesz je przeciągnąć do Kosza:"
+  echo "$PLIKI" | while read -r P; do echo "      $(basename "$P")"; done
 fi
 echo "  • Folder zestawu ($(pwd)) przeciągnij do Kosza, gdy nie będzie Ci już potrzebny."
 

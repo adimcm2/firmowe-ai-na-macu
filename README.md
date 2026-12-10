@@ -164,7 +164,7 @@ Po zakończeniu zabawy zatrzymaj kontenery (`./stop.sh` albo `z` w menu) i zamkn
 - **Nic nie uruchamia się samo.** Kontenery mają wyłączony autostart: po restarcie Maca albo Dockera stoją, dopóki ich nie włączysz.
 - **Nic nie jest dostępne z sieci.** Brama, panele i model słuchają tylko pod adresem `127.0.0.1`, czyli na Twoim Macu. Z innych komputerów w sieci nie da się z nimi połączyć.
 
-`./odinstaluj.sh` przechodzi przez kolejne kroki i przed każdym pyta o zgodę: kontenery, dane i obrazy zestawu, model pobrany do oMLX, ustawienia pamięci oMLX i Dockera (przywraca wartości sprzed instalacji), opencode i plik `.env`. Usuwa tylko to, co zrobił instalator (zapisuje to w pliku `.zainstalowane`). Jeśli Docker Desktop, oMLX albo opencode były na Macu wcześniej, zostają. Aplikacji Docker Desktop i oMLX skrypt nie usuwa sam: na końcu podaje, jak to zrobić.
+`./odinstaluj.sh` przechodzi przez kolejne kroki i przed każdym pyta o zgodę: kontenery, dane i obrazy zestawu, model pobrany do oMLX, ustawienia pamięci oMLX i Dockera (przywraca wartości sprzed instalacji), pamięć podręczna oMLX (po dniu pokazów to kilka GB), opencode z historią rozmów i plik `.env`. Usuwa tylko to, co zrobił instalator (zapisuje to w pliku `.zainstalowane`). Jeśli Docker Desktop, oMLX albo opencode były na Macu wcześniej, zostają. Aplikacji Docker Desktop i oMLX skrypt nie usuwa sam: na końcu podaje, jak to zrobić, i wskazuje pobrane pliki instalacyjne.
 
 ## Składniki i licencje
 
