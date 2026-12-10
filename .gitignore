@@ -1,0 +1,7 @@
+.env
+.superpowers/
+__pycache__/
+*.pyc
+.pytest_cache/
+asystent/oferty/*
+!asystent/oferty/.gitkeep

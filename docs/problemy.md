@@ -1,0 +1,22 @@
+# Najczęstsze problemy
+
+Zacznij od kontroli zestawu: `docker compose run --rm narzedzia sprawdz`. Wypisze, co działa, a co trzeba poprawić.
+
+| Objaw | Przyczyna i rozwiązanie |
+|---|---|
+| `required variable LITELLM_MASTER_KEY is missing` | Brakuje pliku `.env`. Uruchom `./instaluj.sh --etap 4` albo skopiuj `.env.example` do `.env` i uzupełnij. |
+| `Port 4000 jest zajęty` / `bind: address already in use` | Inny program używa portu 4000 albo 6006. Najprościej go zamknąć (polecenie `lsof -nP -iTCP:4000 -sTCP:LISTEN` pokaże, który to program). Jeśli musisz zmienić port bramy, zmień go we wszystkich miejscach: `compose.yaml` (`127.0.0.1:4001:4000`), `asystent/opencode.json` (`baseURL`), `asystent/start.sh` oraz `instaluj.sh` (zmienna `PORTY` i opcja `p` w menu). |
+| „Model lokalny nie odpowiada” | oMLX nie działa albo nie ma w nim modelu. Otwórz oMLX i sprawdź, czy serwer jest uruchomiony. Porównaj też port w oMLX (Settings → Server) z `OMLX_PORT` w `.env`. Po zmianie `.env` uruchom `docker compose up -d`. |
+| „oMLX działa, ale nie ma modelu z .env” | `LOKALNY_MODEL` w `.env` musi brzmieć dokładnie tak jak nazwa modelu w oMLX (lista: oMLX → Models). |
+| „oMLX odrzuca klucz” | `OMLX_API_KEY` w `.env` musi być taki sam jak w oMLX → Settings → API key. |
+| Pusta odpowiedź modelu lokalnego | Model zużył cały limit odpowiedzi na tryb rozumowania (thinking). Brama wyłącza ten tryb (`enable_thinking: false` w `brama/config.yaml`). Jeśli używasz innego modelu, sprawdź na jego stronie w Hugging Face, jak wyłączyć rozumowanie. |
+| Błąd 503 „Ochrona danych niedostępna” | Presidio przez ok. minutę po starcie wczytuje modele językowe. Odczekaj chwilę i spróbuj jeszcze raz. Jeśli to nie pomoże: `docker compose logs presidio`. To zamierzone: bez ochrony danych nic nie trafia do chmury. |
+| Błąd 400 „Brak klucza OpenAI w .env” | Model `chmura-gpt` wymaga klucza OpenAI. Wpisz `OPENAI_API_KEY` w `.env`, a potem uruchom `docker compose up -d`. Model `chmura-podglad` działa bez klucza. |
+| Błąd 401 od OpenAI | Klucz OpenAI w `.env` jest nieprawidłowy albo wygasł. Sprawdź go na platform.openai.com. |
+| Błąd 403 „not available for this API key” | Zespół nie ma dostępu do tego modelu (np. `obsluga` do chmury). Tak ma być. Uprawnienia zmienisz w `narzedzia/klucze.py`. |
+| Błąd 400 „Content blocked” | Zadziałała blokada prób obejścia zasad. Tak ma być. Lista zwrotów jest w `brama/config.yaml`. |
+| Błąd 400 lub 422 „Budget has been exceeded” | Klucz wyczerpał budżet. Pokaz `budzet` zeruje go przy każdym uruchomieniu. |
+| Mac zwalnia, wentylator pracuje głośno | Model i kontenery zajmują razem ok. 6–7 GB pamięci. Zamknij przeglądarkę z wieloma kartami. Kontenery zatrzymasz poleceniem `./stop.sh`, a model zwolnisz z pamięci w oknie oMLX. |
+| Docker zajmuje dużo miejsca na dysku | `./usun.sh` usuwa kontenery, dane i obrazy tego zestawu. Pozostałe nieużywane obrazy usuniesz poleceniem `docker system prune`. |
+| `opencode: command not found` | Uruchom `./instaluj.sh --etap 7` i wybierz `a` albo zainstaluj opencode ręcznie (docs/instalacja-reczna.md, etap 7). |
+| Asystent ofert podaje złą kwotę albo przerywa pracę | Mały model częściej się myli. Zadaj pytanie jeszcze raz albo napisz, który krok pominął. Na Macu z 24 GB lub więcej użyj większego modelu (README, sekcja „Modele”). |

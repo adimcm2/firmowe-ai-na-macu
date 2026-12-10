@@ -1,0 +1,51 @@
+#!/bin/bash
+# Tests of instaluj.sh in a throwaway copy of the repository (nothing is installed, nothing on this Mac changes).
+# Run: bash narzedzia/test_instaluj.sh
+set -u
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+T=$(mktemp -d)
+trap 'rm -rf "$T"; [ -n "${SRV:-}" ] && kill "$SRV" 2>/dev/null' EXIT
+cp "$REPO"/instaluj.sh "$REPO"/stop.sh "$REPO"/usun.sh "$REPO"/.env.example "$REPO"/compose.yaml "$T"/
+fail=0
+check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
+
+for f in instaluj.sh stop.sh usun.sh; do check "składnia $f" "bash -n '$T/$f'"; done
+if command -v shellcheck >/dev/null; then check "shellcheck" "shellcheck -S warning '$T'/instaluj.sh '$T'/stop.sh '$T'/usun.sh"; fi
+
+out=$(cd "$T" && FAM_UDAJ_BRAK=docker FAM_ODPOWIEDZ=n ./instaluj.sh --etap 2 2>&1); rc=$?
+check "brak Dockera: link do pobrania" "echo \"\$out\" | grep -q 'docker.com'"
+check "brak Dockera: kod wyjścia różny od 0" "[ $rc -ne 0 ]"
+
+out=$(cd "$T" && FAM_UDAJ_BRAK=omlx FAM_ODPOWIEDZ=n ./instaluj.sh --etap 3 2>&1); rc=$?
+check "brak oMLX: link do wydań" "echo \"\$out\" | grep -q 'github.com/jundot/omlx/releases'"
+check "brak oMLX bez zgody: kod wyjścia różny od 0" "[ $rc -ne 0 ]"
+
+(cd "$T" && FAM_ODPOWIEDZ=n FAM_OMLX_KLUCZ=test-klucz ./instaluj.sh --etap 4 >/dev/null 2>&1)
+check ".env utworzony z trybem 600" "[ -f '$T/.env' ] && [ \"\$(stat -f %Lp '$T/.env')\" = 600 ]"
+check ".env ma losowy master key" "grep -Eq '^LITELLM_MASTER_KEY=sk-[0-9a-f]{48}$' '$T/.env'"
+sum1=$(shasum "$T/.env")
+(cd "$T" && FAM_ODPOWIEDZ=n FAM_OMLX_KLUCZ=test-klucz ./instaluj.sh --etap 4 >/dev/null 2>&1)
+check "drugi przebieg nie zmienia .env" "[ \"\$(shasum '$T/.env')\" = \"$sum1\" ]"
+
+# .env skopiowany ręcznie z .env.example: skrypt podmienia wartości-wzory na losowe
+T2=$(mktemp -d); cp "$T"/instaluj.sh "$T"/.env.example "$T2"/; cp "$T2"/.env.example "$T2"/.env
+(cd "$T2" && HOME="$T2" FAM_ODPOWIEDZ=n FAM_OMLX_KLUCZ=k ./instaluj.sh --etap 4 >/dev/null 2>&1)
+check "wzory z .env.example zastąpione" "! grep -q 'wpisz-losowa-wartosc' '$T2/.env' && grep -Eq '^LITELLM_MASTER_KEY=sk-[0-9a-f]{48}$' '$T2/.env'"
+# własny port oMLX w .env zostaje, gdy nie ma ustawień oMLX
+sed -i '' 's/^OMLX_PORT=.*/OMLX_PORT=8081/' "$T2/.env"
+(cd "$T2" && HOME="$T2" FAM_ODPOWIEDZ=n ./instaluj.sh --etap 4 >/dev/null 2>&1)
+check "OMLX_PORT z .env nie jest nadpisywany" "grep -q '^OMLX_PORT=8081$' '$T2/.env'"
+rm -rf "$T2"
+
+python3 -m http.server 4999 --bind 127.0.0.1 >/dev/null 2>&1 & SRV=$!
+sleep 1
+out=$(cd "$T" && FAM_PORTY=4999 ./instaluj.sh --porty 2>&1); rc=$?
+check "zajęty port: komunikat" "echo \"\$out\" | grep -q 'Port 4999 jest zajęty'"
+check "zajęty port: kod wyjścia różny od 0" "[ $rc -ne 0 ]"
+
+( cd "$T" && ./instaluj.sh --menu </dev/null >/dev/null 2>&1 ) & MP=$!
+for _ in 1 2 3 4 5; do kill -0 $MP 2>/dev/null || break; sleep 1; done
+if kill -0 $MP 2>/dev/null; then kill $MP; echo "FAIL menu kończy się przy końcu wejścia"; fail=1; else echo "ok   menu kończy się przy końcu wejścia"; fi
+
+[ $fail -eq 0 ] && echo "wszystkie testy przeszły" || echo "SĄ BŁĘDY"
+exit $fail

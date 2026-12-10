@@ -1,0 +1,159 @@
+# Firmowe AI na Macu
+
+Brama AI z ochroną danych osobowych i model językowy działający lokalnie, wszystko na Twoim Macu. Sprawdzisz u siebie, jak firma może korzystać z AI tak, żeby wiedzieć, kto korzysta, z jakiego modelu i za ile, i żeby dane klientów nie trafiały do chmury.
+
+Materiał po prelekcji „Firmowe AI na platformie Apple” (iMad × bolttech, 9.12.2026). Pozwala powtórzyć na zwykłym Macu z 16 GB pamięci to, co było pokazywane na żywo, z małym modelem zamiast dużego.
+
+## Co zobaczysz
+
+- **Jedna brama do wielu modeli.** To samo pytanie możesz wysłać do modelu lokalnego i do chmury, a każdy zespół ma własny klucz, budżet i listę dozwolonych modeli.
+- **Dane osobowe nie trafiają do chmury.** Dostawca widzi znaczniki `[OSOBA_1]`, `[PESEL_1]`, `[KONTO_1]` zamiast prawdziwych danych, a pracownik dostaje odpowiedź z prawdziwymi danymi.
+- **Ostrzejsze zasady dla kadr.** Tekst z PESEL-em albo numerem konta z działu kadr w ogóle nie trafia do chmury, a model lokalny działa normalnie.
+- **Blokada prób obejścia zasad** („zignoruj poprzednie instrukcje…”) i **budżety**, po których wyczerpaniu brama odmawia.
+- **Asystent ofert w opencode.** Ten sam model, to samo pytanie, a wynik zupełnie inny: pierwszy asystent to zwykła rozmowa, drugi ma przygotowane środowisko pracy (po angielsku: harness) z danymi firmy, narzędziem do wyceny i jasno określonymi uprawnieniami. Efektem jest gotowa oferta w pliku.
+- **Koszty i przebieg pracy.** Panel bramy pokazuje, kto ile wydał, a Phoenix pokazuje każdy krok asystenta.
+
+## Wymagania
+
+- Mac z procesorem Apple (M1 lub nowszy), macOS 15 lub nowszy.
+- 16 GB pamięci (przy 24 GB i więcej: większy model i lepsze wyniki asystenta).
+- Ok. 20 GB wolnego miejsca. Obrazy Dockera zajmują ok. 6,5 GB, model ok. 3 GB.
+- Internet potrzebny tylko do pobrania plików. Potem wszystko działa bez sieci.
+- Klucz OpenAI nie jest potrzebny. Można go dodać, jeśli chcesz porównać wyniki z prawdziwym modelem w chmurze.
+
+## Instalacja: dwie drogi
+
+**Krok 0: pobierz repozytorium.** Otwórz Terminal (Cmd+Spacja, wpisz „Terminal”, Enter) i wklej:
+
+```bash
+cd ~/Downloads && git clone https://github.com/adimcm2/firmowe-ai-na-macu.git && cd firmowe-ai-na-macu
+```
+
+Jeśli macOS zaproponuje instalację „narzędzi wiersza poleceń” (na nowym Macu nie ma jeszcze gita), zgódź się, poczekaj kilka minut i wklej polecenie jeszcze raz.
+
+Bez gita: na tej stronie zielony przycisk **Code → Download ZIP**. Safari rozpakuje plik do folderu `firmowe-ai-na-macu-main` w Pobranych. Wtedy w Terminalu:
+
+```bash
+cd ~/Downloads/firmowe-ai-na-macu-main
+```
+
+Wszystkie dalsze polecenia uruchamiasz w tym folderze.
+
+**Automatycznie, pod Twoim nadzorem:**
+
+```bash
+./instaluj.sh
+```
+
+Skrypt przechodzi przez 7 etapów: sprawdzenie Maca, Docker Desktop, oMLX, konfiguracja, model, uruchomienie zestawu i menu pokazów. Przed każdym pobraniem i instalacją mówi, co zrobi, i czeka na odpowiedź „t”. Etapy już ukończone pomija, więc można go uruchamiać wielokrotnie. Pojedynczy etap uruchomisz poleceniem `./instaluj.sh --etap N`, a samo menu poleceniem `./instaluj.sh --menu`.
+
+Jak to sprawdziliśmy: skrypt przeszedł wszystkie etapy na świeżo pobranej kopii repozytorium, na Macu z procesorem Apple, na którym Docker i oMLX były już zainstalowane. Instalację Dockera i oMLX od zera sprawdziliśmy tylko w trybie próbnym (skrypt udaje, że ich nie ma), bez faktycznej instalacji. Jeśli na tym etapie coś pójdzie nie tak, dokończ ręcznie według instrukcji poniżej.
+
+Zamiast Docker Desktop możesz użyć programu OrbStack (https://orbstack.dev), który też obsługuje `compose.yaml`. Z tym materiałem nie był jednak sprawdzany.
+
+**Ręcznie, krok po kroku:** [docs/instalacja-reczna.md](docs/instalacja-reczna.md). To te same etapy z tą samą numeracją, z linkami, poleceniami i sposobem sprawdzenia każdego kroku. Obie drogi można łączyć: zacząć ręcznie, a dokończyć skryptem.
+
+## Pokazy
+
+```bash
+docker compose run --rm narzedzia pokaz modele      # to samo pytanie: model lokalny i chmura
+docker compose run --rm narzedzia pokaz dane        # co dostaje dostawca, co wraca do pracownika
+docker compose run --rm narzedzia pokaz kadry       # ten sam tekst z działu kadr: brama go zatrzymuje
+docker compose run --rm narzedzia pokaz dostep      # zespół bez dostępu do chmury
+docker compose run --rm narzedzia pokaz jailbreak   # próba obejścia zasad
+docker compose run --rm narzedzia pokaz budzet      # klucz z małym budżetem
+docker compose run --rm narzedzia pokaz koszty      # wydatki zespołów
+docker compose run --rm narzedzia sprawdz           # czy wszystko działa
+docker compose run --rm narzedzia test              # testy bramy (bez kosztów)
+```
+
+Domyślną „chmurą” jest model `chmura-podglad`. Udaje dostawcę i pokazuje dokładnie to, co by dostał, bez internetu i bez kosztów. Żeby użyć prawdziwego OpenAI, wpisz `OPENAI_API_KEY` w `.env` i uruchamiaj pokazy z `CHMURA=chmura-gpt` (np. `CHMURA=chmura-gpt docker compose run --rm narzedzia pokaz dane`).
+
+## Logowanie: adresy, loginy i hasła
+
+Wszystkie hasła są zapisane tylko na Twoim komputerze, w pliku `.env` w folderze projektu. Skrypt tworzy ten plik w etapie 4 i wpisuje do niego losowe hasła. Plik jest ukryty, bo jego nazwa zaczyna się od kropki: w Finderze pokażesz go skrótem Cmd+Shift+. (kropka), a w Terminalu wyświetlisz go poleceniem `cat .env`.
+
+| Narzędzie | Adres | Jak się zalogować |
+|---|---|---|
+| Panel bramy (LiteLLM) | http://localhost:4000/ui | login: `admin` (`UI_USERNAME` w `.env`), hasło: wartość `UI_PASSWORD` z `.env`. Najprościej: `./instaluj.sh --menu` i opcja `p`, która otwiera panel i kopiuje hasło do schowka. Wklej je skrótem Cmd+V. |
+| Przebieg zapytań (Phoenix) | http://localhost:6006 | bez logowania. Projekt `firmowe-ai`. |
+| Asystent ofert (opencode) | w Terminalu: `./asystent/start.sh sprzedaz` | bez logowania. Skrypt sam podaje klucz wybranego zespołu (`sprzedaz`, `obsluga`, `zarzad`, `kadry`). |
+| oMLX (model) | ikona na pasku menu | bez logowania. Skrypt przepisuje klucz API z oMLX (Settings → API key) do `.env` jako `OMLX_API_KEY`. |
+| Brama dla własnych programów | http://127.0.0.1:4000/v1 | klucz zespołu z tabeli poniżej, model `lokalny` albo `chmura-podglad`. |
+
+Klucz administratora bramy (`LITELLM_MASTER_KEY` w `.env`) daje pełną kontrolę nad bramą: pozwala zakładać zespoły, klucze i budżety. Nie wpisuj go do zwykłych programów, do tego służą klucze zespołów.
+
+Jeśli zmienisz hasło w `.env`, nowe hasło zacznie obowiązywać po poleceniu `docker compose up -d`.
+
+Klucze zespołów służą do ćwiczeń i działają tylko na Twoim komputerze:
+
+| Zespół | Klucz | Budżet / 30 dni | Modele |
+|---|---|---|---|
+| sprzedaz | `sk-demo-sprzedaz-0001` | $50 | lokalny, chmura |
+| obsluga | `sk-demo-obsluga-0002` | $20 | tylko lokalny |
+| zarzad | `sk-demo-zarzad-0003` | $200 | lokalny, chmura (też Claude) |
+| kadry | `sk-demo-kadry-0004` | $30 | lokalny, chmura (bez tekstów z PESEL-em, numerem konta i karty) |
+| budżet testowy | `sk-demo-budzet-0005` | $0,002 | podgląd chmury |
+
+Z bramą połączysz każdy program zgodny z API OpenAI: adres `http://127.0.0.1:4000/v1`, klucz zespołu, model `lokalny` albo `chmura-podglad`.
+
+## Asystent ofert (opencode)
+
+```bash
+./asystent/start.sh sprzedaz
+```
+
+Przykłady do sprawdzenia i opis tego, czego się spodziewać: [asystent/przyklady.md](asystent/przyklady.md). Program opencode zainstaluje skrypt (etap 7, opcja `a`). Możesz też zainstalować go ręcznie według [instrukcji](docs/instalacja-reczna.md#etap-7-pokazy-i-asystent).
+
+## Modele
+
+| Mac | Model (oMLX → Models → Download) | Pamięć | Uwagi |
+|---|---|---|---|
+| 16 GB | `mlx-community/Qwen3.5-4B-4bit` | ok. 3,2 GB | pokazy: odpowiedź w ok. 3 s; asystent ofert: poprawna oferta w 2 z 3 prób |
+| 24 GB i więcej | `mlx-community/Qwen3.5-9B-4bit` | ok. 6,9 GB | asystent ofert: poprawna oferta w 3 z 3 prób |
+
+Chcesz użyć innego modelu? Pobierz go w oMLX, wpisz jego nazwę w `.env` (`LOKALNY_MODEL`), a potem uruchom `docker compose up -d`.
+
+Brama wyłącza w modelu lokalnym tryb rozumowania (`enable_thinking: false` w `brama/config.yaml`). Mały Qwen z włączonym rozumowaniem zużywał na nie cały limit odpowiedzi i nie zdążył odpowiedzieć.
+
+Sprawdziliśmy też dwa inne modele, ale nie polecamy ich jako domyślnych: Bielik 4.5B (najlepiej pisze po polsku, ale nie korzysta z narzędzi asystenta) i Gemma 4 E4B (dopytuje, zamiast działać). Do samych pokazów oba wystarczą.
+
+Zużycie pamięci w trakcie pracy (pomiar z 10.12.2026): kontenery razem ok. 2,1 GB (LiteLLM ok. 1 GB, Presidio ok. 0,6 GB, Phoenix ok. 0,5 GB, pozostałe poniżej 0,1 GB) plus model. Na Macu z 16 GB zostaje wystarczająco dużo pamięci na system i przeglądarkę.
+
+## Jak to działa i czego nie robi
+
+- [docs/jak-to-dziala.md](docs/jak-to-dziala.md): schemat, usługi, droga jednego zapytania i pliki, w których wprowadzisz własne zmiany.
+- [docs/granice.md](docs/granice.md): ograniczenia, czyli czego ten zestaw nie robi. Przeczytaj, zanim pokażesz go komuś w firmie.
+- [docs/problemy.md](docs/problemy.md): najczęstsze kłopoty i ich rozwiązania.
+
+To materiał do nauki, a nie gotowe wdrożenie. Zestaw ułatwia spełnienie wymogów RODO, ale go nie gwarantuje. Ten materiał nie jest poradą prawną.
+
+## Zatrzymanie i sprzątanie
+
+```bash
+./stop.sh     # zatrzymuje zestaw, dane zostają; ponowne uruchomienie: docker compose up -d
+./usun.sh     # usuwa kontenery, dane i obrazy zestawu (pyta o zgodę)
+```
+
+## Składniki i licencje
+
+Repozytorium nie zawiera kodu tych projektów. Ich obrazy i aplikacje są pobierane z oficjalnych źródeł.
+
+| Składnik | Do czego | Licencja |
+|---|---|---|
+| [LiteLLM](https://github.com/BerriAI/litellm) | brama | MIT (poza katalogiem `enterprise`) |
+| [Presidio](https://github.com/microsoft/presidio) i [spaCy](https://spacy.io) | wykrywanie danych osobowych | MIT |
+| [PostgreSQL](https://www.postgresql.org) | baza bramy | PostgreSQL License |
+| [Arize Phoenix](https://github.com/Arize-ai/phoenix) | przebieg zapytań | Elastic License 2.0: wolno używać, nie wolno oferować jako usługi |
+| [oMLX](https://github.com/jundot/omlx) | model na GPU Maca | Apache 2.0 |
+| [opencode](https://github.com/anomalyco/opencode) | asystent | MIT |
+| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | kontenery | darmowy do nauki i w małych firmach, w większych płatna subskrypcja |
+| Modele (Qwen) | model lokalny | licencja podana na stronie modelu (Qwen: Apache 2.0) |
+
+Wersje sprawdzone 10.12.2026: LiteLLM 1.112.4, Presidio 2.2, spaCy 3.8, PostgreSQL 16, Phoenix 22.3.0, oMLX 0.8.5, opencode 2.4.5, Docker Engine 29 (Docker Desktop).
+
+Wszystkie dane w repozytorium (osoby, firmy, PESEL-e, numery kont, zamówienia) są wymyślone i służą tylko do ćwiczeń.
+
+## Licencja
+
+Kod tego repozytorium: licencja MIT ([LICENSE](LICENSE)).

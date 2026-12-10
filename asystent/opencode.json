@@ -1,0 +1,124 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "update": "disable",
+  "model": "brama/lokalny",
+  "default_agent": "pracownik",
+  "plugins": [
+    "-opencode.provider.ollama",
+    "-opencode.provider.lmstudio",
+    "-opencode.provider.vllm"
+  ],
+  "providers": {
+    "brama": {
+      "name": "Brama firmowa (LiteLLM)",
+      "env": [
+        "BRAMA_KLUCZ"
+      ],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:4000/v1"
+      },
+      "models": {
+        "lokalny": {
+          "name": "Lokalnie: model w oMLX na tym Macu ($0)"
+        },
+        "chmura-podglad": {
+          "name": "Podgląd: co dostałby dostawca chmurowy"
+        },
+        "chmura-gpt": {
+          "name": "Chmura: OpenAI (dane osobowe ukryte, wymaga klucza)"
+        }
+      }
+    }
+  },
+  "policies": [
+    {
+      "action": "provider.use",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "provider.use",
+      "resource": "brama",
+      "effect": "allow"
+    }
+  ],
+  "agents": {
+    "pracownik": {
+      "description": "Czat przez bramę firmową, bez dostępu do plików i narzędzi",
+      "mode": "primary",
+      "system": "Jesteś asystentem pracownika firmy. Odpowiadasz po polsku, zwięźle i rzeczowo.",
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "oferta": {
+      "description": "Asystent sprzedaży: oferta z historii zamówień (dane firmy, narzędzie do wyceny, zapis do oferty/)",
+      "mode": "primary",
+      "system": "Jesteś asystentem działu sprzedaży firmy. Odpowiadasz po polsku. Pracujesz tylko na plikach w tym katalogu (dane przykładowe). Nie masz internetu.\nGdy pracownik prosi o ofertę:\n1. Znajdź id klienta w dane/klienci.csv: wybierz firmę, do której pasują wszystkie słowa z prośby (np. „Kancelaria Nowak” to Kancelaria Prawna Nowak i Wspólnicy, a nie Nowak Logistyka). Dopytaj tylko wtedy, gdy prośba podaje samo nazwisko pasujące do kilku firm.\n2. Policz ofertę narzędziem, nigdy w pamięci:\n   - odnowienie sprzętu: python3 narzedzia/wycena.py <id> --odnowienie\n   - konkretne produkty: python3 narzedzia/wycena.py <id> <kod>:<ilość> ... (kody w dane/produkty.csv)\n   Rabat wynika z zasad w dane/zasady-ofert.md i liczy go narzędzie; nie obiecuj większego.\n3. Zapisz ofertę w pliku oferty/<id>-oferta.md (katalog oferty/ w głównym folderze): adresat, uzasadnienie z wyniku narzędzia (numery zamówień), tabela z narzędzia bez zmian, razem netto i brutto, termin dostawy, ważność, podpis opiekuna handlowego.\n4. W czacie napisz 2–3 zdania podsumowania i ścieżkę pliku.\nNie wymyślaj produktów, cen ani danych klienta.",
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "glob",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "grep",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "python3 narzedzia/wycena.py *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "ls",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "ls *",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "oferty/*",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "*/oferty/*",
+          "effect": "allow"
+        }
+      ]
+    },
+    "build": {
+      "disabled": true
+    },
+    "plan": {
+      "disabled": true
+    },
+    "general": {
+      "disabled": true
+    },
+    "explore": {
+      "disabled": true
+    }
+  }
+}

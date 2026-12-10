@@ -1,0 +1,20 @@
+kod;nazwa;cena_netto_pln;magazyn_szt;status;kategoria
+MBA13-M5;MacBook Air 13" M5, 16 GB, 512 GB;5499;5;w sprzedaży;komputer
+MBA15-M5;MacBook Air 15" M5, 16 GB, 512 GB;6499;12;w sprzedaży;komputer
+MBP14-M5P;MacBook Pro 14" M5 Pro, 24 GB, 1 TB;10999;6;w sprzedaży;komputer
+MBP16-M5M;MacBook Pro 16" M5 Max, 48 GB, 1 TB;17999;2;w sprzedaży;komputer
+IMAC24-M5;iMac 24" M5, 16 GB, 512 GB;6999;4;w sprzedaży;komputer
+MMINI-M5;Mac mini M5, 16 GB, 512 GB;2999;15;w sprzedaży;komputer
+MSTUDIO-M5M;Mac Studio M5 Max, 64 GB, 1 TB;9999;3;w sprzedaży;komputer
+SD27;Studio Display 27";6499;7;w sprzedaży;monitor
+IPADAIR11;iPad Air 11" M4, 256 GB;2999;20;w sprzedaży;tablet
+IPADPRO13;iPad Pro 13" M5, 512 GB;5999;5;w sprzedaży;tablet
+IPH17P;iPhone 17 Pro, 256 GB;5199;25;w sprzedaży;telefon
+ACB-MBA;AppleCare for Business, MacBook Air, 36 mies.;799;999;w sprzedaży;usługa
+ACB-MBP;AppleCare for Business, MacBook Pro, 36 mies.;1199;999;w sprzedaży;usługa
+ACB-IPAD;AppleCare for Business, iPad, 36 mies.;399;999;w sprzedaży;usługa
+ACC-MAGIC;Magic Keyboard + Magic Mouse;749;30;w sprzedaży;akcesorium
+SVC-WDROZ;Wdrożenie urządzenia w MDM (konfiguracja, aplikacje, przekazanie);150;999;w sprzedaży;usługa
+MBA13-M2;MacBook Air 13" M2, 8 GB, 256 GB;4199;0;wycofany;komputer
+MBP14-M3P;MacBook Pro 14" M3 Pro, 18 GB, 512 GB;9499;0;wycofany;komputer
+IPADAIR-M1;iPad Air 10,9" M1, 64 GB;2599;0;wycofany;tablet

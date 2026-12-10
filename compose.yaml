@@ -1,0 +1,106 @@
+# Firmowe AI na Macu: brama, ochrona danych, baza, podgląd chmury i Phoenix (przebieg zapytań). Model działa poza Dockerem, w oMLX.
+# Start: docker compose up -d     Pokazy: docker compose run --rm narzedzia pokaz dane
+# Wszystkie porty tylko na 127.0.0.1: zestaw nie jest widoczny z sieci.
+name: firmowe-ai
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_DB: litellm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?ustaw POSTGRES_PASSWORD w .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U litellm -d litellm"]
+      interval: 5s
+      retries: 20
+    mem_limit: 256m
+    restart: unless-stopped
+
+  presidio:
+    build: ./presidio
+    image: firmowe-ai/presidio:1
+    mem_limit: 1200m
+    restart: unless-stopped
+
+  podglad:
+    build: ./podglad
+    image: firmowe-ai/podglad:1
+    environment: {WSPOLNE_DIR: /wspolne}
+    volumes: [wspolne:/wspolne]
+    mem_limit: 64m
+    restart: unless-stopped
+
+  phoenix:
+    image: arizephoenix/phoenix:version-22.3.0
+    environment:
+      PHOENIX_WORKING_DIR: /data
+      PHOENIX_TELEMETRY_ENABLED: "false"
+      DO_NOT_TRACK: "1"
+    volumes: [phoenix:/data]
+    ports: ["127.0.0.1:6006:6006"]
+    mem_limit: 768m
+    restart: unless-stopped
+
+  litellm:
+    image: ghcr.io/berriai/litellm:v1.112.4
+    command: ["--config", "/app/brama/config.yaml", "--port", "4000"]
+    working_dir: /app/brama
+    environment:
+      DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD}@postgres:5432/litellm
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?ustaw LITELLM_MASTER_KEY w .env}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?ustaw LITELLM_SALT_KEY w .env}
+      UI_USERNAME: ${UI_USERNAME:-admin}
+      UI_PASSWORD: ${UI_PASSWORD:?ustaw UI_PASSWORD w .env}
+      OMLX_API_KEY: ${OMLX_API_KEY:-brak}
+      OMLX_API_BASE: http://host.docker.internal:${OMLX_PORT:-8000}/v1
+      LOKALNY_MODEL_LITELLM: openai/${LOKALNY_MODEL:-Qwen3.5-4B-4bit}
+      # inne nazwy niż zwykle: wbudowane w LiteLLM przejścia /openai i /anthropic nie dostają kluczy (omijałyby maskowanie)
+      FAM_OPENAI_KEY: ${OPENAI_API_KEY:-brak-klucza}
+      FAM_ANTHROPIC_KEY: ${ANTHROPIC_API_KEY:-brak-klucza}
+      PRESIDIO_URL: http://presidio:5002
+      WSPOLNE_DIR: /wspolne
+      PYTHONPATH: /app/brama
+      PHOENIX_COLLECTOR_HTTP_ENDPOINT: http://phoenix:6006/v1/traces
+      PHOENIX_PROJECT_NAME: firmowe-ai
+      LITELLM_TELEMETRY: "False"
+      STORE_MODEL_IN_DB: "False"
+    volumes:
+      - ./brama:/app/brama:ro
+      - wspolne:/wspolne
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["127.0.0.1:4000:4000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      presidio: {condition: service_started}
+      podglad: {condition: service_started}
+      phoenix: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness', timeout=4)"]
+      interval: 10s
+      start_period: 90s
+      retries: 30
+    mem_limit: 1500m
+    restart: unless-stopped
+
+  narzedzia:
+    build: ./narzedzia
+    image: firmowe-ai/narzedzia:1
+    profiles: [narzedzia]
+    environment:
+      BRAMA_URL: http://litellm:4000
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      WSPOLNE_DIR: /wspolne
+      PRESIDIO_URL: http://presidio:5002
+      CHMURA: ${CHMURA:-chmura-podglad}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-brak-klucza}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-brak-klucza}
+    volumes: [wspolne:/wspolne]
+    depends_on:
+      litellm: {condition: service_healthy}
+
+volumes:
+  pgdata:
+  wspolne:
+  phoenix:
