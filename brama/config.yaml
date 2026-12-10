@@ -50,6 +50,8 @@ litellm_settings:
   drop_params: true
   request_timeout: 300
   telemetry: false
+  # W kolumnie Tags panelu zostaje tylko informacja o ukrytych danych (bez znaczników User-Agent).
+  disable_add_user_agent_to_request_tags: true
   # Ukrywanie danych przed chmurą z ich przywróceniem w odpowiedzi (brama/maskowanie.py) i zapis przebiegu zapytań w Phoenix (http://localhost:6006).
   callbacks: ["maskowanie.handler", "arize_phoenix"]
 
