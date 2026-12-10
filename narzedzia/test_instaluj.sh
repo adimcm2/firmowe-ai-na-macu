@@ -22,6 +22,11 @@ out=$(cd "$T" && FAM_UDAJ_BRAK=docker FAM_ODPOWIEDZ=n ./instaluj.sh --etap 2 2>&
 check "brak Dockera: link do pobrania" "echo \"\$out\" | grep -q 'docker.com'"
 check "brak Dockera: kod wyjścia różny od 0" "[ $rc -ne 0 ]"
 
+# Homebrew innego użytkownika (brak prawa zapisu): bez propozycji brew, od razu strona Dockera
+mkdir -p "$T/fbin"; printf '#!/bin/sh\n[ "$1" = --prefix ] && echo /System\nexit 0\n' > "$T/fbin/brew"; chmod +x "$T/fbin/brew"
+out=$(cd "$T" && PATH="$T/fbin:$PATH" FAM_UDAJ_BRAK=docker FAM_ODPOWIEDZ=n ./instaluj.sh --etap 2 2>&1)
+check "Homebrew bez prawa zapisu: wyjaśnienie zamiast brew install" "echo \"\$out\" | grep -q 'innego użytkownika' && ! echo \"\$out\" | grep -q 'brew install --cask'"
+
 out=$(cd "$T" && FAM_UDAJ_BRAK=omlx FAM_ODPOWIEDZ=n ./instaluj.sh --etap 3 2>&1); rc=$?
 check "brak oMLX: link do wydań" "echo \"\$out\" | grep -q 'github.com/jundot/omlx/releases'"
 check "brak oMLX bez zgody: kod wyjścia różny od 0" "[ $rc -ne 0 ]"

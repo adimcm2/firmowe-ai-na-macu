@@ -131,10 +131,15 @@ etap2() {
   echo "  Docker Desktop uruchamia bramę, ochronę danych i bazę w kontenerach."
   echo "  Pobierz go ze strony: ${B}https://www.docker.com/products/docker-desktop/${X} (wersja „Apple Silicon”)."
   echo "  Licencja: darmowy do nauki i w małych firmach; w większych firmach wymaga płatnej subskrypcji."
-  if ! udaj_brak docker && command -v brew >/dev/null 2>&1 && pytaj "Masz Homebrew. Zainstalować Docker Desktop poleceniem: brew install --cask docker?"; then
-    brew install --cask docker || blad "Instalacja przez Homebrew się nie udała."
+  BREW_OK=
+  if command -v brew >/dev/null 2>&1; then
+    if [ -w "$(brew --prefix 2>/dev/null)" ]; then BREW_OK=1
+    else info "Homebrew na tym Macu należy do innego użytkownika (brak prawa zapisu), więc instalacja przez stronę Dockera."; fi
+  fi
+  if [ -n "$BREW_OK" ] && ! udaj_brak docker && pytaj "Masz Homebrew. Zainstalować Docker Desktop poleceniem: brew install --cask docker?" \
+     && brew install --cask docker; then
     slad docker_app brew
-  elif pytaj "Otworzyć stronę pobierania w przeglądarce? Po instalacji wróć tutaj."; then
+  elif pytaj "Otworzyć stronę pobierania Dockera w przeglądarce? Po instalacji wróć tutaj."; then
     open "https://www.docker.com/products/docker-desktop/"
     slad docker_app strona
     read -r -p "  Zainstaluj, uruchom Docker Desktop i zaakceptuj jego licencję, potem naciśnij Enter… " _ || true

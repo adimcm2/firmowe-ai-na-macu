@@ -48,7 +48,9 @@ fi
 
 # --- Krok 1: kontenery, dane i obrazy zestawu -----------------------------------------------------------------
 krok 1 "kontenery, dane i obrazy zestawu"
-if ! docker_dziala; then
+if ! udaj_brak docker && [ ! -d /Applications/Docker.app ]; then
+  info "Docker Desktop nie jest zainstalowany, więc kontenery i obrazy zestawu zniknęły razem z nim."
+elif ! docker_dziala; then
   info "Docker nie działa, więc pomijam ten krok. Uruchom Docker Desktop i ten skrypt jeszcze raz, jeśli chcesz je usunąć."
 else
   echo "  Usunę kontenery zestawu (brama, Presidio, Phoenix, baza), ich dane (klucze zespołów, koszty, przebieg zapytań)"
@@ -147,14 +149,19 @@ fi
 
 # --- Krok 7: co usuniesz ręcznie ------------------------------------------------------------------------------
 krok 7 "aplikacje: to usuwasz sam"
-case "$(slad_get docker_app)" in
+if ! udaj_brak docker && [ ! -d /Applications/Docker.app ]; then
+  echo "  • Docker Desktop nie jest zainstalowany. Jego dane mogą jeszcze leżeć w ~/Library/Containers/com.docker.docker"
+  echo "    (to obraz dysku Dockera, kilka GB): usuń ten folder, jeśli nie używasz Dockera."
+else case "$(slad_get docker_app)" in
   brew)   echo "  • Docker Desktop zainstalował instalator (Homebrew). Usuniesz go poleceniem: brew uninstall --cask docker" ;;
   strona) echo "  • Docker Desktop zainstalowałeś dla tego zestawu. Usuniesz go tak: otwórz Docker Desktop → ikona błędu"
           echo "    (Troubleshoot) → „Uninstall”, potem przeciągnij Docker z Aplikacji do Kosza." ;;
   *)      echo "  • Docker Desktop był na tym Macu przed instalacją albo nie wiem, kto go zainstalował, więc zostaje."
           echo "    Jeśli jest Ci niepotrzebny: Docker Desktop → Troubleshoot → „Uninstall”, potem Docker z Aplikacji do Kosza." ;;
-esac
-if [ "$(slad_get omlx_app)" = zainstalowany ]; then
+esac; fi
+if ! udaj_brak omlx && [ ! -d /Applications/oMLX.app ]; then
+  echo "  • oMLX nie jest zainstalowany. Jego ustawienia mogą jeszcze leżeć w folderze ~/.omlx."
+elif [ "$(slad_get omlx_app)" = zainstalowany ]; then
   echo "  • oMLX zainstalował instalator. Usuniesz go tak: zamknij oMLX (ikona na pasku menu → Quit), przeciągnij oMLX"
   echo "    z Aplikacji do Kosza. Ustawienia i klucz API są w folderze ~/.omlx, modele w folderze wybranym w oknie powitalnym."
 else
