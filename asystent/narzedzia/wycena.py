@@ -104,6 +104,7 @@ def main(argv):
     print(f"\nRazem netto: {zl(net)}  ·  VAT 23%: {zl(vat)}  ·  Razem brutto: {zl(net + vat)}")
     print(f"Termin dostawy całego zamówienia: {longest} dni roboczych")
     print(f"Oferta ważna do: {today + datetime.timedelta(days=14)}")
+    print(f"\nZapisz tę ofertę w pliku: oferty/{client['id']}-oferta.md")
 
 
 if __name__ == "__main__":

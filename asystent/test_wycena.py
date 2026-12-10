@@ -33,6 +33,11 @@ def test_offer_names_signer_addressee_and_delivery_time():
     assert "Termin dostawy całego zamówienia: 10 dni roboczych" in out   # 8 ordered, 5 in stock
 
 
+def test_offer_names_the_file_to_save_it_in():
+    out = run("K003", "--odnowienie").stdout
+    assert out.rstrip().endswith("Zapisz tę ofertę w pliku: oferty/K003-oferta.md")
+
+
 def test_delivery_is_short_when_everything_is_in_stock():
     out = run("K003", "MBA13-M5:5").stdout
     assert "Termin dostawy całego zamówienia: 2 dni roboczych" in out
@@ -52,6 +57,7 @@ if __name__ == "__main__":
     test_offer_for_k003_matches_reference_amounts()
     test_renewal_picks_items_from_order_history()
     test_offer_names_signer_addressee_and_delivery_time()
+    test_offer_names_the_file_to_save_it_in()
     test_delivery_is_short_when_everything_is_in_stock()
     test_renewal_without_old_computers_says_so()
     test_unknown_client_is_an_error()
