@@ -23,3 +23,6 @@ Zacznij od kontroli zestawu: `docker compose run --rm narzedzia sprawdz`. Wypisz
 | Docker zajmuje dużo miejsca na dysku | `./usun.sh` usuwa kontenery, dane i obrazy tego zestawu. Pozostałe nieużywane obrazy usuniesz poleceniem `docker system prune`. |
 | `opencode: command not found` | Uruchom `./instaluj.sh --etap 7` i wybierz `a` albo zainstaluj opencode ręcznie (docs/instalacja-reczna.md, etap 7). |
 | Asystent ofert podaje złą kwotę albo przerywa pracę | Mały model częściej się myli. Zadaj pytanie jeszcze raz albo napisz, który krok pominął. Na Macu z 24 GB lub więcej użyj większego modelu (README, sekcja „Modele”). |
+| Phoenix jest pusty albo prosi o logowanie | Masz kontenery ze starszej wersji zestawu. Pobierz aktualną (`git pull`) i uruchom `docker compose up -d`. Phoenix działa bez logowania, a nowe zapytania pojawiają się po odświeżeniu strony. |
+| Po restarcie Maca strony http://localhost:4000 i http://localhost:6006 się nie otwierają | Tak ma być: kontenery nie uruchamiają się same. Otwórz Docker Desktop, a potem wpisz `./instaluj.sh --menu` (zaproponuje uruchomienie kontenerów) albo `docker compose up -d`. |
+| Asystent ofert kręci się w kółko albo nie zapisuje pliku | Mały model się zgubił. Naciśnij Esc, zadaj pytanie jeszcze raz. Szczegóły: [przewodnik, sekcja „Mały model”](przewodnik.md#mały-model-czego-się-spodziewać). |

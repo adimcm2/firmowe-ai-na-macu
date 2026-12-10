@@ -400,10 +400,42 @@ instaluj_opencode() {
   [ -n "$(opencode_bin)" ] && { slad opencode zainstalowany; ok "opencode zainstalowany: ~/.local/bin/opencode"; }
 }
 
+panele() {  # adresy i dane logowania na widoku: to zestaw do nauki, panele słuchają tylko na tym komputerze
+  echo "  ${B}Panele w przeglądarce${X} (zostaw je otwarte obok Terminala i odświeżaj po każdym pokazie):"
+  echo "   Panel bramy (LiteLLM)  http://localhost:4000/ui   login: $(env_get UI_USERNAME)   hasło: $(env_get UI_PASSWORD)"
+  echo "   Phoenix (przebieg)     http://localhost:6006      bez logowania, projekt: firmowe-ai"
+}
+zestaw_dziala() { docker compose ps --services --status running 2>/dev/null | grep -q litellm; }
+uruchom_gdy_stoi() {  # kontenery nie startują same (restart: "no"), więc menu proponuje ich uruchomienie
+  docker_dziala || { uwaga "Docker nie działa. Otwórz Docker Desktop i uruchom ./instaluj.sh --menu jeszcze raz."; return; }
+  zestaw_dziala && return
+  pytaj "Zestaw jest zatrzymany. Uruchomić kontenery?" || return
+  docker compose up -d 2>&1 | grep -v "Container\|Network\|Volume\|level=warning" || true
+  czekaj "czekam na bramę (do 5 min)" 300 sh -c 'docker compose ps --format "{{.Service}}={{.Health}}" | grep -q "litellm=healthy"' \
+    || uwaga "Brama jeszcze nie odpowiada. Szczegóły: docker compose logs litellm"
+}
+koniec_menu() {  # co zostaje włączone po wyjściu z menu
+  echo
+  if docker_dziala && zestaw_dziala; then
+    echo "  ${B}Kontenery zestawu nadal działają${X} (zajmują ok. 2 GB pamięci)."
+    if pytaj "Zatrzymać je teraz? Dane zostaną, a wrócisz poleceniem ./instaluj.sh --menu."; then ./stop.sh; fi
+  fi
+  echo "  Jak to wyłączyć i włączyć:"
+  echo "   zatrzymanie kontenerów:  ./stop.sh               (dane zostają)"
+  echo "   powrót do pokazów:       ./instaluj.sh --menu    (zaproponuje uruchomienie kontenerów)"
+  echo "   model:                   ikona oMLX na pasku menu → Quit oMLX (zwalnia pamięć zajętą przez model)"
+  echo "  Kontenery nie uruchamiają się same: po restarcie Maca albo Dockera zestaw stoi, dopóki go nie włączysz."
+  echo "  Brama, panele i model są dostępne tylko z tego Maca (adres 127.0.0.1), nie z sieci."
+  echo "  Usunięcie wszystkiego krok po kroku: ./odinstaluj.sh"
+}
+narzedzia() { docker compose --progress quiet run --rm narzedzia "$@" </dev/null; }   # bez wejścia: pokaz nie zjada odpowiedzi wpisanych do menu
 menu() {
   ETAP=7
+  uruchom_gdy_stoi
   while :; do
     echo; echo "${B}== Etap 7: co chcesz zobaczyć?${X}"
+    panele
+    echo "  ${B}Pokazy${X} (po każdym skrypt podpowie, co obejrzeć w panelach):"
     echo "   1) modele     to samo pytanie: model lokalny i chmura"
     echo "   2) dane       co dostaje dostawca chmurowy, a co wraca do pracownika"
     echo "   3) kadry      ten sam tekst z działu kadr: brama go zatrzymuje"
@@ -412,24 +444,28 @@ menu() {
     echo "   6) budzet     klucz z małym budżetem"
     echo "   7) koszty     wydatki zespołów"
     echo "   a) asystent ofert w opencode (zespół sprzedaży)"
-    echo "   p) panel bramy (przeglądarka; hasło do schowka)   f) przebieg zapytań w Phoenix"
-    echo "   s) sprawdź zestaw   t) testy   z) zatrzymaj   q) wyjdź"
-    read -r -p "  Wybór: " w || { echo; return; }   # koniec wejścia (Ctrl+D, potok)
+    echo "   p) otwórz panel bramy (hasło trafi też do schowka)   f) otwórz Phoenix"
+    echo "   s) sprawdź zestaw   t) testy   z) zatrzymaj kontenery i wyjdź   q) wyjdź"
+    read -r -p "  Wybór: " w || { echo; koniec_menu; return; }   # koniec wejścia (Ctrl+D, potok)
     case "$w" in
-      1) docker compose run --rm narzedzia pokaz modele ;;
-      2) docker compose run --rm narzedzia pokaz dane ;;
-      3) docker compose run --rm narzedzia pokaz kadry ;;
-      4) docker compose run --rm narzedzia pokaz dostep ;;
-      5) docker compose run --rm narzedzia pokaz jailbreak ;;
-      6) docker compose run --rm narzedzia pokaz budzet ;;
-      7) docker compose run --rm narzedzia pokaz koszty ;;
+      1) narzedzia pokaz modele ;;
+      2) narzedzia pokaz dane ;;
+      3) narzedzia pokaz kadry ;;
+      4) narzedzia pokaz dostep ;;
+      5) narzedzia pokaz jailbreak ;;
+      6) narzedzia pokaz budzet ;;
+      7) narzedzia pokaz koszty ;;
       a) instaluj_opencode && ./asystent/start.sh sprzedaz ;;
-      p) env_get UI_PASSWORD | tr -d '\n' | pbcopy; echo "  Login: $(env_get UI_USERNAME), hasło w schowku (Cmd+V)."; open http://localhost:4000/ui ;;
-      f) open http://localhost:6006 ;;
-      s) docker compose run --rm narzedzia sprawdz ;;
-      t) docker compose run --rm narzedzia test ;;
-      z) ./stop.sh; return ;;
-      q) return ;;
+      p) env_get UI_PASSWORD | tr -d '\n' | pbcopy
+         echo "  Otwieram http://localhost:4000/ui   login: $(env_get UI_USERNAME)   hasło: $(env_get UI_PASSWORD)   (hasło jest też w schowku: Cmd+V)"
+         echo "  Po zalogowaniu wybierz w menu po lewej „Logs”: każde zapytanie to jeden wiersz."
+         open http://localhost:4000/ui ;;
+      f) echo "  Otwieram http://localhost:6006 (bez logowania). Kliknij projekt „firmowe-ai”: każde zapytanie to jeden wiersz."
+         open http://localhost:6006 ;;
+      s) narzedzia sprawdz ;;
+      t) narzedzia test ;;
+      z) ./stop.sh; koniec_menu; return ;;
+      q) koniec_menu; return ;;
     esac
   done
 }

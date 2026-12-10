@@ -84,20 +84,25 @@ def main(argv):
     computers = sum(q for p, q in items if p["kategoria"] == "komputer")
     discount = min(tier + (2 if computers >= 10 else 0), 7)
 
-    print(f"Klient: {client['id']} {client['nazwa']}, opiekun: {client['opiekun_handlowy']}")
+    print(f"Klient: {client['id']} {client['nazwa']}")
+    print(f"Adresat oferty (osoba kontaktowa u klienta): {client['osoba_kontaktowa']}")
+    print(f"Podpis pod ofertą (opiekun handlowy): {client['opiekun_handlowy']}")
     print(f"Obrót z 12 mies. (od {since}): {zl(turnover)} → próg {tier}%"
           f"{', +2% za ' + str(computers) + ' komputerów' if computers >= 10 else ''} → rabat {discount}% (bez usług)\n")
     print("| Kod | Produkt | Ilość | Cena netto | Rabat | Wartość netto | Dostawa |")
     print("|---|---|---:|---:|---:|---:|---|")
     net = 0.0
+    longest = 2
     for p, q in items:
         d = 0 if p["kategoria"] == "usługa" else discount
         value = round(q * float(p["cena_netto_pln"]) * (1 - d / 100), 2)
         net += value
         lead = "2 dni rob." if int(p["magazyn_szt"]) >= q else f"10 dni rob. (w magazynie {p['magazyn_szt']})"
+        longest = 2 if int(p["magazyn_szt"]) >= q and longest == 2 else 10
         print(f"| {p['kod']} | {p['nazwa']} | {q} | {zl(float(p['cena_netto_pln']))} | {d}% | {zl(value)} | {lead} |")
     vat = round(net * VAT, 2)
     print(f"\nRazem netto: {zl(net)}  ·  VAT 23%: {zl(vat)}  ·  Razem brutto: {zl(net + vat)}")
+    print(f"Termin dostawy całego zamówienia: {longest} dni roboczych")
     print(f"Oferta ważna do: {today + datetime.timedelta(days=14)}")
 
 

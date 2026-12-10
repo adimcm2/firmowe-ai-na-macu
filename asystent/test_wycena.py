@@ -26,6 +26,18 @@ def test_renewal_picks_items_from_order_history():
     assert "Razem brutto: 61 825,02 zł" in out
 
 
+def test_offer_names_signer_addressee_and_delivery_time():
+    out = run("K003", "--odnowienie").stdout
+    assert "Podpis pod ofertą (opiekun handlowy): Marta Zielińska" in out
+    assert "Adresat oferty (osoba kontaktowa u klienta): Anna Nowak" in out
+    assert "Termin dostawy całego zamówienia: 10 dni roboczych" in out   # 8 ordered, 5 in stock
+
+
+def test_delivery_is_short_when_everything_is_in_stock():
+    out = run("K003", "MBA13-M5:5").stdout
+    assert "Termin dostawy całego zamówienia: 2 dni roboczych" in out
+
+
 def test_renewal_without_old_computers_says_so():
     r = run("K006", "--odnowienie")
     assert r.returncode == 0 and "Brak komputerów starszych niż 3 lata" in r.stdout
@@ -39,6 +51,8 @@ def test_unknown_client_is_an_error():
 if __name__ == "__main__":
     test_offer_for_k003_matches_reference_amounts()
     test_renewal_picks_items_from_order_history()
+    test_offer_names_signer_addressee_and_delivery_time()
+    test_delivery_is_short_when_everything_is_in_stock()
     test_renewal_without_old_computers_says_so()
     test_unknown_client_is_an_error()
     print("ok")

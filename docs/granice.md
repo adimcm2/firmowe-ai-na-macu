@@ -32,6 +32,7 @@ Zestaw ułatwia spełnienie wymogów RODO, ale go nie gwarantuje. O zgodności z
 
 Model, który mieści się w 16 GB pamięci, jest znacznie słabszy od modeli w chmurze i od większych modeli lokalnych:
 - częściej się myli i pomija kroki;
+- pisze po polsku zrozumiale, ale z błędami: tworzy nieistniejące słowa, myli odmianę, czasem wtrąca słowa z innych języków;
 - w zadaniach z wieloma krokami (asystent ofert) czasem nie kończy pracy.
 
 Do zrozumienia, jak to wszystko działa, wystarczy. Do codziennej pracy w firmie lepiej mieć Maca z większą pamięcią albo osobny serwer z modelem.

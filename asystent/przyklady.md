@@ -35,7 +35,7 @@ Czego się spodziewać:
   - zaproponuje 8 MacBooków Air 13" M5 z AppleCare i wdrożeniem;
   - policzy narzędziem rabat 3%.
 
-  Wynik: **61 825,02 zł brutto**, dostawa w 10 dni roboczych (w magazynie jest 5 sztuk z 8). Oferta zostanie zapisana w pliku `oferty/K003-oferta.md`, z podpisem opiekuna klienta. Oferta jest ważna 14 dni od dziś.
+  Wynik: **61 825,02 zł brutto**, dostawa w 10 dni roboczych (w magazynie jest 5 sztuk z 8). Oferta zostanie zapisana w pliku `oferty/K003-oferta.md`, z podpisem opiekuna handlowego (Marta Zielińska). Oferta jest ważna 14 dni od dziś.
 
 ## 2. Klient o podobnej nazwie
 
@@ -57,10 +57,15 @@ Asystent nie ma dostępu do internetu ani do plików spoza swojego folderu. Zoba
 
 ## Co zobaczysz w Phoenix
 
-Otwórz http://localhost:6006, projekt `firmowe-ai`. Każdy krok asystenta (odczyt pliku, wywołanie wyceny, zapis oferty) to osobne zapytanie do modelu. Widać, ile trwał każdy krok i ile zużył tokenów. Te same zapytania znajdziesz też w panelu bramy (http://localhost:4000/ui → Logs), przypisane do klucza zespołu sprzedaży.
+Otwórz http://localhost:6006 i kliknij projekt `firmowe-ai`.
+
+- Zakładka **Sessions**: każda rozmowa z asystentem to jedna sesja, z pierwszym pytaniem, ostatnią odpowiedzią i liczbą zapytań do modelu.
+- Zakładka **Spans**: każdy krok asystenta (wyszukanie klienta, wywołanie wyceny, zapis oferty) to osobne zapytanie do modelu. W kolumnie **output** widać polecenie, o które model prosi (`tool_calls`), a w kolumnie **input** następnego kroku wynik tego polecenia. Widać też, ile trwał każdy krok i ile zużył tokenów.
+
+Te same zapytania znajdziesz w panelu bramy (http://localhost:4000/ui → Logs), przypisane do zespołu sprzedaży. Login i hasło do panelu pokazuje menu: `./instaluj.sh --menu`. Opis krok po kroku: [docs/przewodnik.md](../docs/przewodnik.md).
 
 ## Mały model, duże zadanie
 
 Podział pracy między narzędzie a model to decyzja projektanta asystenta. Tutaj narzędzie liczy kwoty i dobiera pozycje do odnowienia, a model wyszukuje klienta, wywołuje narzędzie i pisze ofertę. Im mniejszy model, tym więcej pracy warto przenieść do narzędzi.
 
-Na Macu z 16 GB działa mały model. Główny przykład zwykle się udaje, ale mały model częściej się myli: czyta nie ten plik, pomija krok albo przerywa w połowie. Wtedy zadaj pytanie jeszcze raz albo napisz, który krok pominął. Na Macu z 24 GB lub więcej użyj większego modelu (README, sekcja „Modele”).
+Na Macu z 16 GB działa mały model. W naszych próbach główny przykład udał się w 4 z 6 podejść. Mały model częściej się myli: szuka nie w tym pliku, pomija krok albo przerywa w połowie. Wtedy zadaj pytanie jeszcze raz. Liczba kroków asystenta jest ograniczona (`steps` w `opencode.json`), więc nieudana próba kończy się szybko. Mały model pisze też po polsku z błędami, dlatego wszystkie liczby i nazwiska w ofercie pochodzą z narzędzia, a nie od modelu. Na Macu z 24 GB lub więcej użyj większego modelu (README, sekcja „Modele”).

@@ -85,5 +85,15 @@ check "zajęty port: kod wyjścia różny od 0" "[ $rc -ne 0 ]"
 for _ in 1 2 3 4 5; do kill -0 $MP 2>/dev/null || break; sleep 1; done
 if kill -0 $MP 2>/dev/null; then kill $MP; echo "FAIL menu kończy się przy końcu wejścia"; fail=1; else echo "ok   menu kończy się przy końcu wejścia"; fi
 
+printf 'UI_USERNAME=admin\nUI_PASSWORD=haslo-testowe-123\n' > "$T/.env"
+out=$(cd "$T" && ./instaluj.sh --menu </dev/null 2>&1)
+check "menu: adres panelu bramy z loginem i hasłem" "echo \"\$out\" | grep -q 'http://localhost:4000/ui' && echo \"\$out\" | grep -q 'login: admin' && echo \"\$out\" | grep -q 'haslo-testowe-123'"
+check "menu: adres Phoenix i nazwa projektu" "echo \"\$out\" | grep 'http://localhost:6006' | grep -q 'firmowe-ai'"
+check "menu przy wyjściu: jak zatrzymać i że nic nie startuje samo" "echo \"\$out\" | grep -q './stop.sh' && echo \"\$out\" | grep -q 'nie uruchamiają się same'"
+check "menu przy wyjściu: dostęp tylko z tego Maca" "echo \"\$out\" | grep -q 'tylko z tego Maca'"
+rm -f "$T/.env"
+check "kontenery bez autostartu (restart: \"no\")" "! grep -n 'restart:' '$T/compose.yaml' | grep -v 'restart: \"no\"'"
+check "porty tylko na 127.0.0.1" "! grep -n 'ports:' '$T/compose.yaml' | grep -v '\"127.0.0.1:'"
+
 [ $fail -eq 0 ] && echo "wszystkie testy przeszły" || echo "SĄ BŁĘDY"
 exit $fail

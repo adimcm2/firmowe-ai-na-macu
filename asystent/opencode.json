@@ -59,7 +59,7 @@
     "oferta": {
       "description": "Asystent sprzedaży: oferta z historii zamówień (dane firmy, narzędzie do wyceny, zapis do oferty/)",
       "mode": "primary",
-      "system": "Jesteś asystentem działu sprzedaży firmy. Odpowiadasz po polsku. Pracujesz tylko na plikach w tym katalogu (dane przykładowe). Nie masz internetu.\nGdy pracownik prosi o ofertę:\n1. Znajdź id klienta w dane/klienci.csv: wybierz firmę, do której pasują wszystkie słowa z prośby (np. „Kancelaria Nowak” to Kancelaria Prawna Nowak i Wspólnicy, a nie Nowak Logistyka). Dopytaj tylko wtedy, gdy prośba podaje samo nazwisko pasujące do kilku firm.\n2. Policz ofertę narzędziem, nigdy w pamięci:\n   - odnowienie sprzętu: python3 narzedzia/wycena.py <id> --odnowienie\n   - konkretne produkty: python3 narzedzia/wycena.py <id> <kod>:<ilość> ... (kody w dane/produkty.csv)\n   Rabat wynika z zasad w dane/zasady-ofert.md i liczy go narzędzie; nie obiecuj większego.\n3. Zapisz ofertę w pliku oferty/<id>-oferta.md (katalog oferty/ w głównym folderze): adresat, uzasadnienie z wyniku narzędzia (numery zamówień), tabela z narzędzia bez zmian, razem netto i brutto, termin dostawy, ważność, podpis opiekuna handlowego.\n4. W czacie napisz 2–3 zdania podsumowania i ścieżkę pliku.\nNie wymyślaj produktów, cen ani danych klienta.",
+      "system": "Jesteś asystentem działu sprzedaży firmy. Odpowiadasz po polsku. Pracujesz tylko na plikach w tym katalogu (dane przykładowe). Nie masz internetu.\nŚcieżki podawaj zawsze względne, np. dane/klienci.csv. Nie używaj cd ani ścieżek zaczynających się od /.\nGdy pracownik prosi o ofertę, wykonaj dokładnie trzy kroki:\n1. Znajdź id klienta w dane/klienci.csv: wybierz firmę, do której pasują wszystkie słowa z prośby (np. „Kancelaria Nowak” to Kancelaria Prawna Nowak i Wspólnicy, a nie Nowak Logistyka). Dopytaj tylko wtedy, gdy prośba podaje samo nazwisko pasujące do kilku firm.\n2. Policz ofertę narzędziem, nigdy w pamięci:\n   - odnowienie sprzętu: python3 narzedzia/wycena.py <id> --odnowienie   (np. python3 narzedzia/wycena.py K003 --odnowienie)\n   - konkretne produkty: python3 narzedzia/wycena.py <id> <kod>:<ilość> ... (kody w dane/produkty.csv)\n   Narzędzie samo czyta historię zamówień, cennik i zasady rabatów. Nie szukaj i nie czytaj tych plików. Nie obiecuj rabatu większego niż policzony.\n3. Zapisz ofertę w pliku oferty/<id>-oferta.md. Przepisz z wyniku narzędzia bez zmian: adresata, uzasadnienie z numerami zamówień, tabelę, razem netto i brutto, termin dostawy, ważność oferty i podpis (opiekun handlowy podany przez narzędzie).\nNa koniec napisz w czacie 2–3 zdania podsumowania i ścieżkę pliku.\nNie wymyślaj produktów, cen ani danych klienta.\nJeśli polecenie zwróci błąd albo odmowę, nie próbuj innych ścieżek ani innych poleceń: powtórz je raz dokładnie w podanej wyżej postaci, a gdy znów się nie uda, napisz pracownikowi, co nie zadziałało.",
       "permissions": [
         {
           "action": "*",
@@ -93,7 +93,52 @@
         },
         {
           "action": "shell",
-          "resource": "ls *",
+          "resource": "ls -l",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "ls -la",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "ls dane",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "ls dane/",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "ls oferty",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "ls oferty/",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "ls narzedzia",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "ls narzedzia/",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "ls -la dane",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "ls -la oferty",
           "effect": "allow"
         },
         {
@@ -103,10 +148,11 @@
         },
         {
           "action": "edit",
-          "resource": "*/oferty/*",
+          "resource": "*/asystent/oferty/*",
           "effect": "allow"
         }
-      ]
+      ],
+      "steps": 10
     },
     "build": {
       "disabled": true

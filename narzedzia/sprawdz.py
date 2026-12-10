@@ -67,5 +67,5 @@ def main():
     if problems:
         print(f"\n{R}{B}Do poprawienia:{X}\n  " + "\n  ".join(problems))
         return 1
-    print(f"\n{G}{B}Wszystko działa.{X} Pokazy: docker compose run --rm narzedzia pokaz modele")
+    print(f"\n{G}{B}Wszystko działa.{X} Pokazy i adresy paneli: ./instaluj.sh --menu, przewodnik: docs/przewodnik.md")
     return 0

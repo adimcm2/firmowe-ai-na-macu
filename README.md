@@ -61,6 +61,16 @@ Zamiast Docker Desktop możesz użyć programu OrbStack (https://orbstack.dev), 
 
 ## Pokazy
 
+**Zacznij od przewodnika: [docs/przewodnik.md](docs/przewodnik.md).** Prowadzi krok po kroku przez całe demo: co wpisać, co zobaczysz w Terminalu i co obejrzeć w Phoenix oraz w panelu bramy, żeby zobaczyć routing, anonimizację, guardraile, budżety i pracę asystenta.
+
+Najwygodniej uruchamiać pokazy z menu, które pokazuje też adresy paneli, login i hasło:
+
+```bash
+./instaluj.sh --menu
+```
+
+Te same pokazy jako pojedyncze polecenia:
+
 ```bash
 docker compose run --rm narzedzia pokaz modele      # to samo pytanie: model lokalny i chmura
 docker compose run --rm narzedzia pokaz dane        # co dostaje dostawca, co wraca do pracownika
@@ -81,8 +91,8 @@ Wszystkie hasła są zapisane tylko na Twoim komputerze, w pliku `.env` w folder
 
 | Narzędzie | Adres | Jak się zalogować |
 |---|---|---|
-| Panel bramy (LiteLLM) | http://localhost:4000/ui | login: `admin` (`UI_USERNAME` w `.env`), hasło: wartość `UI_PASSWORD` z `.env`. Najprościej: `./instaluj.sh --menu` i opcja `p`, która otwiera panel i kopiuje hasło do schowka. Wklej je skrótem Cmd+V. |
-| Przebieg zapytań (Phoenix) | http://localhost:6006 | bez logowania. Projekt `firmowe-ai`. |
+| Panel bramy (LiteLLM) | http://localhost:4000/ui | login: `admin`, hasło: losowe, wypisane na górze menu (`./instaluj.sh --menu`). Opcja `p` otwiera panel i kopiuje hasło do schowka (wklejasz skrótem Cmd+V). Bez menu: `grep UI_PASSWORD .env`. Po zalogowaniu: **Logs**. |
+| Przebieg zapytań (Phoenix) | http://localhost:6006 | bez logowania. Kliknij projekt `firmowe-ai`. Zakładka **Spans**: każde zapytanie, **Sessions**: rozmowy z asystentem. |
 | Asystent ofert (opencode) | w Terminalu: `./asystent/start.sh sprzedaz` | bez logowania. Skrypt sam podaje klucz wybranego zespołu (`sprzedaz`, `obsluga`, `zarzad`, `kadry`). |
 | oMLX (model) | ikona na pasku menu, panel: http://127.0.0.1:8000/admin | do panelu logujesz się kluczem API ustawionym w oknie powitalnym oMLX. Skrypt za Twoją zgodą przepisuje ten klucz do `.env` jako `OMLX_API_KEY`. |
 | Brama dla własnych programów | http://127.0.0.1:4000/v1 | klucz zespołu z tabeli poniżej, model `lokalny` albo `chmura-podglad`. |
@@ -115,12 +125,14 @@ Przykłady do sprawdzenia i opis tego, czego się spodziewać: [asystent/przykla
 
 | Mac | Model (panel oMLX → Models → Downloader) | Pamięć | Uwagi |
 |---|---|---|---|
-| 16 GB | `mlx-community/Qwen3.5-4B-4bit` | ok. 3,2 GB | pokazy: odpowiedź w ok. 3 s; asystent ofert: poprawna oferta w 2 z 3 prób |
+| 16 GB | `mlx-community/Qwen3.5-4B-4bit` | ok. 3,2 GB | pokazy: odpowiedź w ok. 1–3 s; asystent ofert: poprawna oferta w 4 z 6 prób; po polsku pisze zrozumiale, ale z błędami |
 | 24 GB i więcej | `mlx-community/Qwen3.5-9B-4bit` | ok. 6,9 GB | asystent ofert: poprawna oferta w 3 z 3 prób |
 
 Chcesz użyć innego modelu? Pobierz go w oMLX, wpisz jego nazwę w `.env` (`LOKALNY_MODEL`), a potem uruchom `docker compose up -d`.
 
 Brama wyłącza w modelu lokalnym tryb rozumowania (`enable_thinking: false` w `brama/config.yaml`). Mały Qwen z włączonym rozumowaniem zużywał na nie cały limit odpowiedzi i nie zdążył odpowiedzieć.
+
+Mały model słabo radzi sobie z polszczyzną: tworzy nieistniejące słowa, myli odmianę i czasem wtrąca słowa z innych języków. Przykłady i wnioski: [przewodnik, sekcja „Mały model”](docs/przewodnik.md#mały-model-czego-się-spodziewać). W pokazach chodzi o to, jak działa brama, a nie o jakość tekstu.
 
 Sprawdziliśmy też dwa inne modele, ale nie polecamy ich jako domyślnych: Bielik 4.5B (najlepiej pisze po polsku, ale nie korzysta z narzędzi asystenta) i Gemma 4 E4B (dopytuje, zamiast działać). Do samych pokazów oba wystarczą.
 
@@ -128,6 +140,7 @@ Zużycie pamięci w trakcie pracy (pomiar z 10.12.2026): kontenery razem ok. 2,1
 
 ## Jak to działa i czego nie robi
 
+- [docs/przewodnik.md](docs/przewodnik.md): demo krok po kroku, z opisem tego, co widać w Phoenix i w panelu bramy.
 - [docs/jak-to-dziala.md](docs/jak-to-dziala.md): schemat, usługi, droga jednego zapytania i pliki, w których wprowadzisz własne zmiany.
 - [docs/granice.md](docs/granice.md): ograniczenia, czyli czego ten zestaw nie robi. Przeczytaj, zanim pokażesz go komuś w firmie.
 - [docs/problemy.md](docs/problemy.md): najczęstsze kłopoty i ich rozwiązania.
@@ -137,10 +150,15 @@ To materiał do nauki, a nie gotowe wdrożenie. Zestaw ułatwia spełnienie wymo
 ## Zatrzymanie i sprzątanie
 
 ```bash
-./stop.sh     # zatrzymuje zestaw, dane zostają; ponowne uruchomienie: docker compose up -d
+./stop.sh     # zatrzymuje kontenery, dane zostają; powrót: ./instaluj.sh --menu (albo docker compose up -d)
 ./usun.sh     # usuwa kontenery, dane i obrazy zestawu (pyta o zgodę)
 ./odinstaluj.sh   # odinstalowanie krok po kroku: cofa to, co zrobił instalator
 ```
+
+Po zakończeniu zabawy zatrzymaj kontenery (`./stop.sh` albo `z` w menu) i zamknij oMLX (ikona na pasku menu → Quit oMLX). Razem zajmują ok. 5 GB pamięci.
+
+- **Nic nie uruchamia się samo.** Kontenery mają wyłączony autostart: po restarcie Maca albo Dockera stoją, dopóki ich nie włączysz.
+- **Nic nie jest dostępne z sieci.** Brama, panele i model słuchają tylko pod adresem `127.0.0.1`, czyli na Twoim Macu. Z innych komputerów w sieci nie da się z nimi połączyć.
 
 `./odinstaluj.sh` przechodzi przez kolejne kroki i przed każdym pyta o zgodę: kontenery, dane i obrazy zestawu, model pobrany do oMLX, ustawienia pamięci oMLX i Dockera (przywraca wartości sprzed instalacji), opencode i plik `.env`. Usuwa tylko to, co zrobił instalator (zapisuje to w pliku `.zainstalowane`). Jeśli Docker Desktop, oMLX albo opencode były na Macu wcześniej, zostają. Aplikacji Docker Desktop i oMLX skrypt nie usuwa sam: na końcu podaje, jak to zrobić.
 

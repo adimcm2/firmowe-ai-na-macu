@@ -16,13 +16,13 @@ services:
       interval: 5s
       retries: 20
     mem_limit: 256m
-    restart: unless-stopped
+    restart: "no"                                  # bez autostartu: po restarcie Maca albo Dockera zestaw uruchamiasz sam
 
   presidio:
     build: ./presidio
     image: firmowe-ai/presidio:1
     mem_limit: 1200m
-    restart: unless-stopped
+    restart: "no"                                  # bez autostartu: po restarcie Maca albo Dockera zestaw uruchamiasz sam
 
   podglad:
     build: ./podglad
@@ -30,18 +30,19 @@ services:
     environment: {WSPOLNE_DIR: /wspolne}
     volumes: [wspolne:/wspolne]
     mem_limit: 64m
-    restart: unless-stopped
+    restart: "no"                                  # bez autostartu: po restarcie Maca albo Dockera zestaw uruchamiasz sam
 
   phoenix:
     image: arizephoenix/phoenix:version-22.3.0
     environment:
       PHOENIX_WORKING_DIR: /data
+      PHOENIX_ENABLE_AUTH: "false"                 # bez logowania: Phoenix słucha tylko na tym komputerze (127.0.0.1)
       PHOENIX_TELEMETRY_ENABLED: "false"
       DO_NOT_TRACK: "1"
     volumes: [phoenix:/data]
     ports: ["127.0.0.1:6006:6006"]
     mem_limit: 768m
-    restart: unless-stopped
+    restart: "no"                                  # bez autostartu: po restarcie Maca albo Dockera zestaw uruchamiasz sam
 
   litellm:
     image: ghcr.io/berriai/litellm:v1.112.4
@@ -82,7 +83,7 @@ services:
       start_period: 90s
       retries: 30
     mem_limit: 1500m
-    restart: unless-stopped
+    restart: "no"                                  # bez autostartu: po restarcie Maca albo Dockera zestaw uruchamiasz sam
 
   narzedzia:
     build: ./narzedzia
