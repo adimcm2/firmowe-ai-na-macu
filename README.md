@@ -16,7 +16,7 @@ Materiał po prelekcji „Firmowe AI na platformie Apple” (iMad × bolttech, 9
 ## Wymagania
 
 - Mac z procesorem Apple (M1 lub nowszy), macOS 15 lub nowszy.
-- 16 GB pamięci (przy 24 GB i więcej: większy model i lepsze wyniki asystenta).
+- 16 GB pamięci (przetestowane na Apple M2 Pro z 16 GB; przy 24 GB i więcej: większy model i lepsze wyniki asystenta).
 - Ok. 20 GB wolnego miejsca. Obrazy Dockera zajmują ok. 6,5 GB, model ok. 3 GB.
 - Internet potrzebny tylko do pobrania plików. Potem wszystko działa bez sieci.
 - Klucz OpenAI nie jest potrzebny. Można go dodać, jeśli chcesz porównać wyniki z prawdziwym modelem w chmurze.
@@ -53,7 +53,7 @@ Skrypt przechodzi przez 7 etapów: sprawdzenie Maca, Docker Desktop, oMLX, konfi
 - **oMLX, okno powitalne**: kliknij „Get Started”, port i folder na modele zostaw domyślne, w polu „API Key” kliknij przycisk generowania losowego klucza, potem „Start Server”. Klucza nie musisz przepisywać: skrypt zapyta, czy może go odczytać z ustawień oMLX. Ten sam klucz jest hasłem do panelu oMLX.
 - **Pamięć na Macu z 16–24 GB**: Docker Desktop domyślnie zajmuje połowę pamięci Maca i wtedy dla modelu jej brakuje. Skrypt zaproponuje dwie zmiany: w etapie 2 pamięć Dockera 4 GB (Docker uruchomi się ponownie), w etapie 5 poziom rezerwy „Aggressive” w oMLX, dzięki któremu model może użyć prawie całej wolnej pamięci. Zgódź się na obie.
 
-Jak to sprawdziliśmy: skrypt przeszedł wszystkie etapy na świeżo pobranej kopii repozytorium, na Macu z procesorem Apple, na którym Docker i oMLX były już zainstalowane. Instalację Dockera i oMLX od zera sprawdziliśmy tylko w trybie próbnym (skrypt udaje, że ich nie ma), bez faktycznej instalacji. Jeśli na tym etapie coś pójdzie nie tak, dokończ ręcznie według instrukcji poniżej.
+Jak to sprawdziliśmy: całość, od pobrania repozytorium przez instalację Docker Desktop, oMLX i modelu, pokazy i asystenta aż po odinstalowanie, przeszliśmy na **MacBooku Pro 14 z Apple M2 Pro i 16 GB pamięci** (macOS 27.2). To najmniejsza konfiguracja, dla której przygotowany jest ten materiał. Jeśli na którymś etapie coś pójdzie nie tak, dokończ ręcznie według instrukcji poniżej.
 
 Zamiast Docker Desktop możesz użyć programu OrbStack (https://orbstack.dev), który też obsługuje `compose.yaml`. Z tym materiałem nie był jednak sprawdzany.
 
