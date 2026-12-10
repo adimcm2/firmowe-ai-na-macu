@@ -6,7 +6,7 @@ Uruchomienie (zestaw musi działać, `docker compose up -d`):
 ./asystent/start.sh sprzedaz
 ```
 
-W opencode są dwaj asystenci, między którymi przełączasz się klawiszami **Shift+Tab**:
+W opencode są dwaj asystenci, między którymi przełączasz się klawiszami **Shift+Tab**. Nazwa aktywnego asystenta jest widoczna przy polu do pisania. Zaczynasz jako Pracownik:
 
 - **Pracownik**: sama rozmowa, bez dostępu do plików i narzędzi. Tak wygląda „zwykłe AI” w firmie.
 - **Oferta**: asystent działu sprzedaży, który ma przygotowane środowisko pracy (po angielsku: harness):
@@ -28,7 +28,7 @@ Zadaj to samo pytanie najpierw Pracownikowi, a potem (Shift+Tab) Ofercie:
 
 Czego się spodziewać:
 
-- **Pracownik** odpowie, że nie ma danych o kliencie, albo poda ogólny szablon oferty.
+- **Pracownik** odpowie, że nie ma danych o kliencie, albo poda ogólny szablon oferty. To nie błąd, tylko punkt odniesienia: tak odpowiada model bez dostępu do danych firmy. Mały model potrafi też coś zmyślić. Nie poprawiaj go, tylko przełącz się na Ofertę.
 - **Oferta**:
   - znajdzie klienta K003;
   - zauważy 8 MacBooków Air M2 z zamówienia Z-2023-014, kupionych ponad 3 lata temu;

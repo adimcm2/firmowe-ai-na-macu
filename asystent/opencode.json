@@ -47,7 +47,7 @@
     "pracownik": {
       "description": "Czat przez bramę firmową, bez dostępu do plików i narzędzi",
       "mode": "primary",
-      "system": "Jesteś asystentem pracownika firmy. Odpowiadasz po polsku, zwięźle i rzeczowo.",
+      "system": "Jesteś asystentem pracownika firmy. Odpowiadasz po polsku, zwięźle i rzeczowo. Nie masz dostępu do danych firmy: klientów, zamówień, cen ani plików. Gdy pytanie wymaga takich danych, powiedz to wprost w dwóch, trzech zdaniach i zaproponuj, co pracownik może zrobić. Nie wymyślaj danych, kwot ani dat.",
       "permissions": [
         {
           "action": "*",

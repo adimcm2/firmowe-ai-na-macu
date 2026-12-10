@@ -30,5 +30,13 @@ if ! curl -s -m 3 -o /dev/null http://127.0.0.1:4000/health/liveliness; then
   exit 1
 fi
 echo "Pracownik zespołu: $1  (klucz ${KLUCZ:0:16}…, brama http://127.0.0.1:4000)"
+echo
+echo "W opencode są dwaj asystenci. Nazwa aktywnego jest widoczna przy polu do pisania."
+echo "  pracownik  zwykły czat bez danych firmy (od niego zaczynasz)"
+echo "  oferta     asystent sprzedaży z danymi firmy i narzędziem do wyceny"
+echo "Przełączasz ich klawiszami Shift+Tab (albo samym Tab). Zadaj to samo pytanie obu, np.:"
+echo "  Przygotuj ofertę odnowienia sprzętu dla Kancelarii Nowak na podstawie historii zamówień."
+echo "Więcej przykładów: asystent/przyklady.md. Wyjście z opencode: Ctrl+C."
+if [ -t 0 ]; then read -r -p "Naciśnij Enter, żeby otworzyć opencode… " _ || true; fi
 # --standalone: osobny serwer na okno, więc dwóch pracowników w dwóch oknach ma własne klucze.
 OPENCODE_DISABLE_AUTOUPDATE=1 BRAMA_KLUCZ="$KLUCZ" exec "$OPENCODE" --standalone .
