@@ -1,6 +1,6 @@
 # Ograniczenia: czego ten zestaw nie robi
 
-To materiał do nauki i do sprawdzenia pomysłu na własnym Macu, a nie gotowe wdrożenie produkcyjne.
+To demonstracja (proof of concept): materiał do nauki i do sprawdzenia pomysłu na własnym Macu, a nie gotowe wdrożenie produkcyjne. Warunki korzystania: [ZASTRZEZENIA.md](../ZASTRZEZENIA.md).
 
 ## Ochrona danych
 
@@ -20,13 +20,13 @@ Koszt zapytania jest zapisywany z niewielkim opóźnieniem, więc tuż po wyczer
 
 ## Bezpieczeństwo zestawu
 
-- **Usługi zestawu są dostępne tylko z tego komputera** (pod adresem `127.0.0.1`). Nikt z sieci lokalnej ani z internetu się do nich nie połączy.
+- **Usługi zestawu są wystawione tylko na tym komputerze** (pod adresem `127.0.0.1`), więc z sieci lokalnej ani z internetu nie da się z nimi połączyć. Dotyczy to ustawień z tego repozytorium: jeśli zmienisz porty w `compose.yaml` albo adres w ustawieniach oMLX, to przestaje obowiązywać. Panele nie mają zabezpieczeń odpowiednich dla sieci.
 - **Klucze zespołów (`sk-demo-…`) są jawne**, bo służą wyłącznie do ćwiczeń.
 - **We wdrożeniu firmowym potrzebne są dodatkowe zabezpieczenia:** osobny klucz dla każdego pracownika, połączenie szyfrowane (TLS), logowanie kontem firmowym (SSO), kopie zapasowe bazy i stały nadzór nad działaniem.
 
 ## Prawo
 
-Zestaw ułatwia spełnienie wymogów RODO, ale go nie gwarantuje. O zgodności z RODO decydują procedury i umowy w firmie, a nie samo narzędzie. Ten materiał nie jest poradą prawną.
+Pokazane mechanizmy mogą pomóc w ochronie danych, ale same nie zapewniają zgodności z RODO ani z innymi przepisami. O zgodności decydują procedury, umowy i ocena prawna w konkretnej firmie, a nie samo narzędzie. Ten materiał nie jest poradą prawną ani techniczną. Nie wprowadzaj do zestawu prawdziwych danych osobowych.
 
 ## Mały model
 

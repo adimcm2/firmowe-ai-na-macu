@@ -2,6 +2,8 @@
 
 Te same etapy, które przechodzi `./instaluj.sh`, z tą samą numeracją. Możesz zacząć ręcznie i w dowolnej chwili przejść na skrypt (`./instaluj.sh --etap N`), albo odwrotnie.
 
+Zanim zaczniesz, przeczytaj [ZASTRZEZENIA.md](../ZASTRZEZENIA.md): to demonstracja do nauki, instalowana na własną odpowiedzialność, a nie środowisko produkcyjne.
+
 Każdy etap kończy się punktem „Sprawdź”. Przejdź dalej dopiero, gdy sprawdzenie się zgadza.
 
 ## Etap 1: sprawdzenie Maca

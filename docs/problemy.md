@@ -20,7 +20,7 @@ Zacznij od kontroli zestawu: `docker compose run --rm narzedzia sprawdz`. Wypisz
 | Błąd 400 „Content blocked” | Zadziałała blokada prób obejścia zasad. Tak ma być. Lista zwrotów jest w `brama/config.yaml`. |
 | Błąd 400 lub 422 „Budget has been exceeded” | Klucz wyczerpał budżet. Pokaz `budzet` zeruje go przy każdym uruchomieniu. |
 | Mac zwalnia, wentylator pracuje głośno | Model i kontenery zajmują razem ok. 6–7 GB pamięci. Zamknij przeglądarkę z wieloma kartami. Kontenery zatrzymasz poleceniem `./stop.sh`, a model zwolnisz z pamięci w oknie oMLX. |
-| Docker zajmuje dużo miejsca na dysku | `./usun.sh` usuwa kontenery, dane i obrazy tego zestawu. Pozostałe nieużywane obrazy usuniesz poleceniem `docker system prune`. |
+| Docker zajmuje dużo miejsca na dysku | `./usun.sh` usuwa kontenery, dane i obrazy tego zestawu. Polecenie `docker system prune` usuwa nieużywane dane wszystkich projektów w Dockerze, nie tylko tego zestawu: użyj go tylko wtedy, gdy wiesz, że niczego z nich nie potrzebujesz. |
 | `opencode: command not found` | Uruchom `./instaluj.sh --etap 7` i wybierz `a` albo zainstaluj opencode ręcznie (docs/instalacja-reczna.md, etap 7). |
 | Asystent ofert podaje złą kwotę albo przerywa pracę | Mały model częściej się myli. Zadaj pytanie jeszcze raz albo napisz, który krok pominął. Na Macu z 24 GB lub więcej użyj większego modelu (README, sekcja „Modele”). |
 | Phoenix jest pusty albo prosi o logowanie | Masz kontenery ze starszej wersji zestawu. Pobierz aktualną (`git pull`) i uruchom `docker compose up -d`. Phoenix działa bez logowania, a nowe zapytania pojawiają się po odświeżeniu strony. |

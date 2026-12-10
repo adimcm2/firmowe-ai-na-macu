@@ -25,6 +25,11 @@ out=$(cd "$T" && FAM_UDAJ_BRAK=docker FAM_ODPOWIEDZ=n ./instaluj.sh --etap 2 2>&
 check "brak Dockera: link do pobrania" "echo \"\$out\" | grep -q 'docker.com'"
 check "brak Dockera: kod wyjścia różny od 0" "[ $rc -ne 0 ]"
 
+# pełna instalacja zaczyna się od zastrzeżeń i rusza dopiero po „t”
+out=$(cd "$T" && FAM_UDAJ_BRAK=docker,omlx FAM_ODPOWIEDZ=n ./instaluj.sh 2>&1 </dev/null); rc=$?
+check "zastrzeżenia: pokazane przed instalacją (demonstracja, własna odpowiedzialność)" "echo \"\$out\" | grep -q 'na własną odpowiedzialność' && echo \"\$out\" | grep -qi 'nie jest to środowisko produkcyjne'"
+check "zastrzeżenia: bez „t” instalacja się nie zaczyna" "[ $rc -ne 0 ] && ! echo \"\$out\" | grep -q 'Etap 1'"
+check "zastrzeżenia: README ma sekcję z zastrzeżeniami" "grep -q '^## Zastrzeżenia' '$REPO/README.md' && grep -q 'ZASTRZEZENIA.md' '$REPO/README.md' && [ -f '$REPO/ZASTRZEZENIA.md' ]"
 # Docker instaluje użytkownik sam ze strony Dockera, także gdy ma Homebrew
 mkdir -p "$T/fbin"; printf '#!/bin/sh\n[ "$1" = --prefix ] && echo /tmp\nexit 0\n' > "$T/fbin/brew"; chmod +x "$T/fbin/brew"
 out=$(cd "$T" && PATH="$T/fbin:$PATH" FAM_UDAJ_BRAK=docker FAM_ODPOWIEDZ=n ./instaluj.sh --etap 2 2>&1)

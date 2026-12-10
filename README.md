@@ -1,13 +1,15 @@
 # Firmowe AI na Macu
 
-Brama AI z ochroną danych osobowych i model językowy działający lokalnie, wszystko na Twoim Macu. Sprawdzisz u siebie, jak firma może korzystać z AI tak, żeby wiedzieć, kto korzysta, z jakiego modelu i za ile, i żeby dane klientów nie trafiały do chmury.
+Brama AI z ochroną danych osobowych i model językowy działający lokalnie, wszystko na Twoim Macu. Sprawdzisz u siebie, jak firma może korzystać z AI tak, żeby wiedzieć, kto korzysta, z jakiego modelu i za ile, i jak ograniczyć trafianie danych klientów do chmury.
 
 Materiał po prelekcji „Firmowe AI na platformie Apple” (iMad × bolttech, 9.12.2026). Pozwala powtórzyć na zwykłym Macu z 16 GB pamięci to, co było pokazywane na żywo, z małym modelem zamiast dużego.
+
+> **To demonstracja (proof of concept), a nie środowisko produkcyjne.** Materiał służy do nauki, nie jest poradą (prawną, techniczną ani żadną inną) i jest udostępniany bez gwarancji. Instalujesz go i używasz na własną odpowiedzialność: autor i organizatorzy nie odpowiadają za przebieg instalacji ani jej skutki. Nie wprowadzaj do zestawu prawdziwych danych. Całość: [ZASTRZEZENIA.md](ZASTRZEZENIA.md).
 
 ## Co zobaczysz
 
 - **Jedna brama do wielu modeli.** To samo pytanie możesz wysłać do modelu lokalnego i do chmury, a każdy zespół ma własny klucz, budżet i listę dozwolonych modeli.
-- **Dane osobowe nie trafiają do chmury.** Dostawca widzi znaczniki `[OSOBA_1]`, `[PESEL_1]`, `[KONTO_1]` zamiast prawdziwych danych, a pracownik dostaje odpowiedź z prawdziwymi danymi.
+- **Wykryte dane osobowe są ukrywane przed chmurą.** Dostawca widzi znaczniki `[OSOBA_1]`, `[PESEL_1]`, `[KONTO_1]` zamiast prawdziwych danych, a pracownik dostaje odpowiedź z prawdziwymi danymi. Wykrywanie nie jest nieomylne ([ograniczenia](docs/granice.md)).
 - **Ostrzejsze zasady dla kadr.** Tekst z PESEL-em albo numerem konta z działu kadr w ogóle nie trafia do chmury, a model lokalny działa normalnie.
 - **Blokada prób obejścia zasad** („zignoruj poprzednie instrukcje…”) i **budżety**, po których wyczerpaniu brama odmawia.
 - **Asystent ofert w opencode.** Ten sam model, to samo pytanie, a wynik zupełnie inny: pierwszy asystent to zwykła rozmowa, drugi ma przygotowane środowisko pracy (po angielsku: harness) z danymi firmy, narzędziem do wyceny i jasno określonymi uprawnieniami. Efektem jest gotowa oferta w pliku.
@@ -22,6 +24,8 @@ Materiał po prelekcji „Firmowe AI na platformie Apple” (iMad × bolttech, 9
 - Klucz OpenAI nie jest potrzebny. Można go dodać, jeśli chcesz porównać wyniki z prawdziwym modelem w chmurze.
 
 ## Instalacja: dwie drogi
+
+Przed instalacją przeczytaj [ZASTRZEZENIA.md](ZASTRZEZENIA.md): jest tam lista zmian, które skrypt robi na komputerze (m.in. ponowne uruchomienie Dockera i zmiana jego limitu pamięci). Jeśli masz w Dockerze inne działające kontenery, zostaną na chwilę zatrzymane.
 
 **Krok 0: pobierz repozytorium.** Otwórz Terminal (Cmd+Spacja, wpisz „Terminal”, Enter) i wklej:
 
@@ -149,7 +153,7 @@ Zużycie pamięci w trakcie pracy (pomiar z 10.12.2026): kontenery razem ok. 2,1
 - [docs/granice.md](docs/granice.md): ograniczenia, czyli czego ten zestaw nie robi. Przeczytaj, zanim pokażesz go komuś w firmie.
 - [docs/problemy.md](docs/problemy.md): najczęstsze kłopoty i ich rozwiązania.
 
-To materiał do nauki, a nie gotowe wdrożenie. Zestaw ułatwia spełnienie wymogów RODO, ale go nie gwarantuje. Ten materiał nie jest poradą prawną.
+To materiał do nauki i demonstracja, a nie gotowe wdrożenie. Pokazane mechanizmy mogą pomóc w ochronie danych, ale same nie zapewniają zgodności z RODO ani z innymi przepisami. Ten materiał nie jest poradą prawną ani techniczną. Pełna treść: [ZASTRZEZENIA.md](ZASTRZEZENIA.md).
 
 ## Zatrzymanie i sprzątanie
 
@@ -162,7 +166,7 @@ To materiał do nauki, a nie gotowe wdrożenie. Zestaw ułatwia spełnienie wymo
 Po zakończeniu zabawy zatrzymaj kontenery (`./stop.sh` albo `z` w menu) i zamknij oMLX (ikona na pasku menu → Quit oMLX). Razem zajmują ok. 5 GB pamięci.
 
 - **Nic nie uruchamia się samo.** Kontenery mają wyłączony autostart: po restarcie Maca albo Dockera stoją, dopóki ich nie włączysz.
-- **Nic nie jest dostępne z sieci.** Brama, panele i model słuchają tylko pod adresem `127.0.0.1`, czyli na Twoim Macu. Z innych komputerów w sieci nie da się z nimi połączyć.
+- **Usługi słuchają tylko na Twoim Macu.** Brama i panele są wystawione wyłącznie pod adresem `127.0.0.1`, więc z innych komputerów w sieci nie da się z nimi połączyć. Model w oMLX też słucha pod `127.0.0.1`, o ile nie zmienisz tego w ustawieniach oMLX.
 
 `./odinstaluj.sh` przechodzi przez kolejne kroki i przed każdym pyta o zgodę: kontenery, dane i obrazy zestawu, model pobrany do oMLX, ustawienia pamięci oMLX i Dockera (przywraca wartości sprzed instalacji), pamięć podręczna oMLX (po dniu pokazów to kilka GB), opencode z historią rozmów i plik `.env`. Usuwa tylko to, co zrobił instalator (zapisuje to w pliku `.zainstalowane`). Jeśli Docker Desktop, oMLX albo opencode były na Macu wcześniej, zostają. Aplikacji Docker Desktop i oMLX skrypt nie usuwa sam: na końcu podaje, jak to zrobić, i wskazuje pobrane pliki instalacyjne.
 
@@ -184,6 +188,10 @@ Repozytorium nie zawiera kodu tych projektów. Ich obrazy i aplikacje są pobier
 Wersje sprawdzone 10.12.2026: LiteLLM 1.112.4, Presidio 2.2, spaCy 3.8, PostgreSQL 16, Phoenix 22.3.0, oMLX 0.8.5, opencode 2.4.5, Docker Engine 29 (Docker Desktop).
 
 Wszystkie dane w repozytorium (osoby, firmy, PESEL-e, numery kont, zamówienia) są wymyślone i służą tylko do ćwiczeń.
+
+## Zastrzeżenia
+
+To demonstracja (proof of concept) do nauki, a nie środowisko produkcyjne. Nie jest poradą, nie ma gwarancji ani wsparcia, a instalacja i używanie odbywają się na własną odpowiedzialność użytkownika. Pełna treść, razem z listą zmian robionych na komputerze: [ZASTRZEZENIA.md](ZASTRZEZENIA.md).
 
 ## Licencja
 

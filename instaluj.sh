@@ -180,6 +180,8 @@ docker_pamiec() {  # na Macu z ≤ 24 GB: Docker domyślnie bierze połowę pami
   if [ "$mem_gb" -le $((DOCKER_PAMIEC_GB + 1)) ]; then ok "Docker ma przydzielone ok. ${mem_gb} GB pamięci"; return 0; fi
   echo "  Docker Desktop ma przydzielone ok. ${mem_gb} GB z ${ram} GB pamięci Maca. Kontenerom wystarczy ${DOCKER_PAMIEC_GB} GB,"
   echo "  a bez tej zmiany dla modelu lokalnego zabraknie pamięci."
+  echo "  Uwaga: Docker uruchomi się ponownie. Jeśli masz w nim inne działające kontenery, zostaną zatrzymane,"
+  echo "  a limit ${DOCKER_PAMIEC_GB} GB obejmie także je. Zmianę cofa ./odinstaluj.sh."
   if pytaj "Zmniejszyć pamięć Dockera do ${DOCKER_PAMIEC_GB} GB? Docker uruchomi się ponownie (ok. minuty)."; then
     osascript -e 'quit app "Docker"' >/dev/null 2>&1
     czekaj "zamykam Dockera" 90 sh -c '! pgrep -xq com.docker.backend' || blad "Docker się nie zamknął. Zamknij go ręcznie i uruchom ten etap jeszcze raz."
@@ -521,6 +523,14 @@ case "${1:-}" in
     echo "${B}Firmowe AI na Macu${X}: brama AI z ochroną danych i model lokalny, wszystko na tym komputerze."
     echo "Docker Desktop i oMLX instalujesz sam ze stron producentów, a skrypt Cię przez to prowadzi. Przed każdym pobraniem"
     echo "(model, obrazy kontenerów) skrypt pyta o zgodę: odpowiedz „t”. Przerwiesz go w każdej chwili skrótem Ctrl+C."
+    echo
+    echo "${B}Zanim zaczniesz${X} (pełna treść: ZASTRZEZENIA.md):"
+    echo "  • To demonstracja (proof of concept) do nauki. Nie jest to środowisko produkcyjne ani porada."
+    echo "  • Instalujesz i używasz jej na własną odpowiedzialność, bez gwarancji i bez wsparcia. Autor i organizatorzy"
+    echo "    nie odpowiadają za przebieg instalacji ani jej skutki (dane, ustawienia, koszty, programy innych firm)."
+    echo "  • Skrypt pobierze ok. 10 GB i za Twoją zgodą zmieni ustawienia pamięci Docker Desktop i oMLX."
+    echo "  • Nie wprowadzaj do zestawu prawdziwych danych osobowych ani danych firmy."
+    pytaj "Rozumiem i chcę kontynuować?" || { echo "  Nic nie zostało zmienione."; exit 1; }
     etap1; etap2; etap3; etap4; etap5; etap6; menu ;;
   *) sed -n '2,10p' "$0"; exit 2 ;;
 esac
