@@ -341,18 +341,38 @@ etap6() {
   ETAP=6; etap 6 "uruchomienie zestawu"
   docker_dziala || blad "Docker nie działa (etap 2)."
   porty || blad "Zwolnij porty i uruchom ten etap jeszcze raz."
-  info "pierwsze uruchomienie pobiera i buduje obrazy (ok. 6,5 GB, kilka minut)"
+  docker image inspect firmowe-ai/presidio:1 >/dev/null 2>&1 \
+    || info "pierwsze uruchomienie pobiera i buduje obrazy (ok. 6,5 GB, kilka minut)"
   for OBRAZ in $(docker compose --profile narzedzia config --images 2>/dev/null | grep -v '^firmowe-ai/'); do
     docker image inspect "$OBRAZ" >/dev/null 2>&1 || slad_dodaj obraz "$OBRAZ"   # zapamiętaj tylko obrazy, których nie było
   done
-  docker compose build -q 2>&1 | grep -iv "^ *image .* built" || true
+  docker compose build -q 2>&1 | grep -iv "^ *image .* \(built\|building\)" || true
   docker compose up -d --quiet-pull 2>&1 | grep -v "Container" || true
   docker compose ps --services --status running | grep -q litellm || blad "Zestaw się nie uruchomił. Szczegóły: docker compose up -d"
+  stare_dane
   czekaj "czekam na bramę i ochronę danych (do 5 min)" 300 sh -c 'docker compose ps --format "{{.Service}}={{.Health}}" | grep -q "litellm=healthy"' \
     || blad "Brama się nie uruchomiła. Szczegóły: docker compose logs litellm"
-  docker compose run --rm -T narzedzia klucze </dev/null >/dev/null 2>&1 && ok "klucze zespołów założone" || blad "Nie udało się założyć kluczy: docker compose run --rm narzedzia klucze"
+  docker compose --progress quiet run --rm -T narzedzia klucze </dev/null >/dev/null 2>&1 && ok "klucze zespołów założone" || blad "Nie udało się założyć kluczy: docker compose run --rm narzedzia klucze"
   czekaj "czekam na Presidio (wczytuje modele językowe)" 180 docker compose exec -T presidio python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5002/health', timeout=3)"
-  docker compose run --rm -T narzedzia sprawdz </dev/null || blad "Kontrola zestawu wykazała problemy (lista wyżej)."
+  docker compose --progress quiet run --rm -T narzedzia sprawdz </dev/null || blad "Kontrola zestawu wykazała problemy (lista wyżej)."
+}
+
+baza_przyjmuje_haslo() {  # hasło z .env pasuje do bazy? (połączenie przez sieć kontenera, bo lokalne nie pyta o hasło)
+  docker compose exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h "$(hostname -i)" -U litellm -d litellm -tAc "select 1"' 2>&1
+}
+stare_dane() {  # dane z poprzedniej instalacji mają hasła ze starego .env: z nowym .env brama się nie połączy
+  local wynik
+  czekaj "czekam na bazę" 60 sh -c 'docker compose ps --format "{{.Service}}={{.Health}}" | grep -q "postgres=healthy"' || return 0
+  wynik=$(baza_przyjmuje_haslo)
+  case "$wynik" in *"password authentication failed"*) ;; *) return 0 ;; esac
+  echo "  W Dockerze zostały dane z poprzedniej instalacji zestawu. Mają inne hasła niż obecny plik .env"
+  echo "  (np. po usunięciu .env albo pobraniu repozytorium do nowego folderu), więc brama nie połączy się z bazą."
+  echo "  To dane pokazowe: klucze zespołów, koszty i przebieg zapytań. Skrypt założy je od nowa."
+  pytaj "Usunąć stare dane zestawu i zacząć od czystej bazy?" \
+    || blad "Bez tego brama nie wystartuje. Możesz też przywrócić stary plik .env, jeśli go masz."
+  docker compose --profile narzedzia down --volumes >/dev/null 2>&1
+  docker compose up -d --quiet-pull 2>&1 | grep -v "Container\|Network\|Volume" || true
+  ok "stare dane usunięte, zestaw uruchomiony od nowa"
 }
 
 # --- Etap 7: menu ---------------------------------------------------------------------------------------------

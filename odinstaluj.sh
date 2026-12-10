@@ -46,6 +46,19 @@ else
   uwaga "i obrazy zestawu oraz .env; resztę opiszę na końcu, żebyś sam zdecydował."
 fi
 
+zostalo_z_zestawu() {  # czy w Dockerze są jeszcze kontenery albo dane zestawu
+  [ -n "$(docker ps -aq --filter label=com.docker.compose.project=firmowe-ai 2>/dev/null)" ] \
+    || docker volume ls -q 2>/dev/null | grep -q '^firmowe-ai_'
+}
+usun_zestaw() {
+  # wartości zastępcze: compose wymaga tych zmiennych także przy usuwaniu, a .env mogło już zniknąć
+  LITELLM_MASTER_KEY=x LITELLM_SALT_KEY=x POSTGRES_PASSWORD=x UI_PASSWORD=x \
+    docker compose --profile narzedzia down --volumes --rmi local --remove-orphans >/dev/null 2>&1
+  docker image rm firmowe-ai/presidio:1 firmowe-ai/podglad:1 firmowe-ai/narzedzia:1 >/dev/null 2>&1
+  ! zostalo_z_zestawu
+}
+USUNIETO_ZESTAW=
+
 # --- Krok 1: kontenery, dane i obrazy zestawu -----------------------------------------------------------------
 krok 1 "kontenery, dane i obrazy zestawu"
 if ! udaj_brak docker && [ ! -d /Applications/Docker.app ]; then
@@ -56,16 +69,8 @@ else
   echo "  Usunę kontenery zestawu (brama, Presidio, Phoenix, baza), ich dane (klucze zespołów, koszty, przebieg zapytań)"
   echo "  i obrazy zbudowane na tym Macu (firmowe-ai/…). Tego nie da się cofnąć."
   if pytaj "Usunąć kontenery, dane i zbudowane obrazy zestawu?"; then
-    # wartości zastępcze: compose wymaga tych zmiennych także przy usuwaniu, a .env mogło już zniknąć
-    LITELLM_MASTER_KEY=x LITELLM_SALT_KEY=x POSTGRES_PASSWORD=x UI_PASSWORD=x \
-      docker compose --profile narzedzia down --volumes --rmi local --remove-orphans >/dev/null 2>&1
-    docker image rm firmowe-ai/presidio:1 firmowe-ai/podglad:1 firmowe-ai/narzedzia:1 >/dev/null 2>&1
-    if [ -z "$(docker ps -aq --filter label=com.docker.compose.project=firmowe-ai)" ] \
-       && [ -z "$(docker volume ls -q --filter label=com.docker.compose.project=firmowe-ai)" ]; then
-      ok "kontenery, dane i zbudowane obrazy usunięte"
-    else
-      uwaga "Nie wszystko się usunęło. Sprawdź: docker ps -a i docker volume ls (nazwy zaczynają się od firmowe-ai)."
-    fi
+    if usun_zestaw; then USUNIETO_ZESTAW=1; ok "kontenery, dane i zbudowane obrazy usunięte"
+    else uwaga "Nie wszystko się usunęło. Sprawdź: docker ps -a i docker volume ls (nazwy zaczynają się od firmowe-ai)."; fi
   fi
   OBRAZY=$(slad_lista obraz)
   if [ -n "$OBRAZY" ]; then
@@ -117,13 +122,26 @@ if [ -z "$PAMIEC" ]; then
 elif udaj_brak docker || [ ! -f "$DOCKER_USTAWIENIA" ]; then
   info "Nie widzę ustawień Docker Desktop. Pamięć zmienisz w Docker Desktop → Settings → Resources → Memory."
 else
-  if [ "$PAMIEC" = domyslna ]; then OPIS="domyślną (połowa pamięci Maca)"; else OPIS="$((PAMIEC / 1024)) GB"; fi
-  if pytaj "Przywrócić pamięć Dockera sprzed instalacji ($OPIS)? Docker uruchomi się ponownie."; then
+  if [ "$PAMIEC" = domyslna ]; then OPIS="ustawienie domyślne (połowa pamięci Maca)"; else OPIS="$((PAMIEC / 1024)) GB"; fi
+  if pytaj "Przywrócić pamięć Dockera sprzed instalacji: $OPIS? Docker uruchomi się ponownie (ok. minuty)."; then
+    sleep 10   # Docker zapisuje zmiany z kroku 1 na dysk z opóźnieniem; zamknięty za szybko przywróciłby usunięte dane
     osascript -e 'quit app "Docker"' >/dev/null 2>&1
     for _ in $(seq 1 30); do pgrep -xq com.docker.backend || break; sleep 3; done
     if [ "$PAMIEC" = domyslna ]; then plutil -remove MemoryMiB "$DOCKER_USTAWIENIA" >/dev/null 2>&1
     else plutil -replace MemoryMiB -integer "$PAMIEC" "$DOCKER_USTAWIENIA"; fi
-    open -a Docker && ok "pamięć Dockera: $OPIS"
+    open -a Docker
+    printf "  … czekam na Dockera "
+    for _ in $(seq 1 60); do docker info >/dev/null 2>&1 && break; printf "."; sleep 3; done; echo
+    if docker info >/dev/null 2>&1; then
+      ok "pamięć Dockera: $OPIS"
+      # po restarcie sprawdź jeszcze raz: gdyby Docker przywrócił coś z kroku 1, usuń to ponownie
+      if [ -n "$USUNIETO_ZESTAW" ] && zostalo_z_zestawu; then
+        usun_zestaw && ok "kontenery i dane zestawu usunięte ponownie po restarcie Dockera" \
+          || uwaga "Po restarcie Dockera zostały dane zestawu. Sprawdź: docker ps -a i docker volume ls."
+      fi
+    else
+      uwaga "Docker jeszcze się nie uruchomił. Ustawienie pamięci jest zapisane; otwórz Docker Desktop ręcznie."
+    fi
   fi
 fi
 
