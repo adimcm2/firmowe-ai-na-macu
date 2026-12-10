@@ -148,7 +148,7 @@ Asystent ofert w opencode:
 ./odinstaluj.sh  # odinstalowanie krok po kroku (cofa zmiany zrobione przez ./instaluj.sh)
 ```
 
-Po instalacji ręcznej `./odinstaluj.sh` usunie kontenery, dane, obrazy zestawu i `.env`, bo nie wie, co jeszcze zainstalowałeś sam. Resztę usuniesz ręcznie:
+Po instalacji ręcznej `./odinstaluj.sh` usunie tylko kontenery, dane, obrazy zestawu i `.env`, bo nie wie, co jeszcze zainstalowałeś sam. Resztę usuniesz ręcznie:
 - ustawienia pamięci: przywróć je w Docker Desktop → Settings → Resources → Memory i w panelu oMLX → Settings → Reserve level;
 - opencode: `rm ~/.local/bin/opencode`;
 - modele: panel oMLX → Models → Manager;

@@ -86,7 +86,7 @@ DOCKER_USTAWIENIA="$HOME/Library/Group Containers/group.com.docker/settings-stor
 json_pole() { plutil -extract "$1" raw -o - - 2>/dev/null; }   # json_pole ścieżka.klucza < plik.json
 blad_pamieci() {  # zamienia angielski komunikat oMLX o pamięci na wskazówkę po polsku
   case "$1" in *"memory ceiling"*|*"memory guard"*|*"does not fit"*)
-    blad "Modelowi zabrakło pamięci: oMLX nie pozwala mu użyć tyle, ile potrzebuje. Uruchom ./instaluj.sh --etap 2, a potem --etap 5,
+    blad "Modelowi zabrakło pamięci: oMLX uznał, że model się nie zmieści. Uruchom ./instaluj.sh --etap 2, a potem --etap 5,
     żeby zmniejszyć pamięć Dockera do ${DOCKER_PAMIEC_GB} GB i ustawić w oMLX poziom rezerwy „Aggressive”. Zamknij też programy, które zajmują dużo pamięci
     (np. przeglądarkę z wieloma kartami). Ręcznie: Docker Desktop → Settings → Resources → Memory oraz panel oMLX → Settings → Reserve level." ;;
   esac
@@ -133,11 +133,11 @@ etap2() {
   echo "  Pobierz go ze strony: ${B}https://www.docker.com/products/docker-desktop/${X} (wersja „Apple Silicon”)."
   echo "  Licencja: darmowy do nauki i w małych firmach; w większych firmach wymaga płatnej subskrypcji."
   echo "  Zainstalujesz go sam: skrypt otworzy stronę pobierania i poczeka. Przy pierwszym uruchomieniu Dockera zaakceptuj"
-  echo "  licencję, wybierz zalecane ustawienia (macOS zapyta o hasło do Maca), logowanie do konta Docker możesz pominąć."
+  echo "  licencję i wybierz zalecane ustawienia (macOS zapyta o hasło do Maca). Logowanie do konta Docker możesz pominąć."
   pytaj "Otworzyć stronę pobierania Dockera w przeglądarce?" || blad "Bez Dockera nie da się przejść dalej. Zainstaluj go i uruchom ten etap jeszcze raz."
   udaj_brak docker || open "https://www.docker.com/products/docker-desktop/"
   read -r -p "  Pobierz wersję „Apple Silicon”, przeciągnij Docker do Aplikacji i uruchom go. Gotowe? Naciśnij Enter… " _ || true
-  [ -d /Applications/Docker.app ] || blad "Nie widzę Dockera w Aplikacjach. Zainstaluj go i uruchom ten etap jeszcze raz."
+  [ -d /Applications/Docker.app ] || blad "W Aplikacjach nie ma Dockera. Zainstaluj go i uruchom ten etap jeszcze raz."
   slad docker_app strona
   open -a Docker 2>/dev/null
   czekaj "czekam na Dockera (do 3 min)" 180 docker info || blad "Docker nie odpowiada. Uruchom Docker Desktop, a potem ten etap jeszcze raz."
@@ -181,7 +181,7 @@ etap3() {
     udaj_brak omlx && blad "oMLX nie jest zainstalowany (tryb próby)."
     open "$OMLX_WYDANIA/tag/v$OMLX_WERSJA"
     read -r -p "  Gdy oMLX będzie w Aplikacjach, naciśnij Enter… " _ || true
-    [ -d /Applications/oMLX.app ] || blad "Nie widzę oMLX w Aplikacjach. Zainstaluj go i uruchom ten etap jeszcze raz."
+    [ -d /Applications/oMLX.app ] || blad "W Aplikacjach nie ma oMLX. Zainstaluj go i uruchom ten etap jeszcze raz."
     TEAM=$(codesign -dv /Applications/oMLX.app 2>&1 | sed -n 's/^TeamIdentifier=//p')
     if [ "$TEAM" != "$OMLX_TEAM_ID" ] || ! spctl -a /Applications/oMLX.app 2>/dev/null; then
       blad "Podpis aplikacji oMLX się nie zgadza (oczekiwany $OMLX_TEAM_ID). Nie uruchamiaj jej: usuń ją i pobierz ponownie z $OMLX_WYDANIA."
@@ -251,7 +251,7 @@ etap5() {
     pytaj "Pobrać model $MODEL_REPO (ok. 3–7 GB) z Hugging Face do oMLX?" \
       || blad "Pobierz model w panelu oMLX (http://127.0.0.1:$(omlx_port)/admin → Models → Downloader: $MODEL_REPO) i uruchom ten etap jeszcze raz."
     omlx_api POST /admin/api/hf/download "{\"repo_id\":\"$MODEL_REPO\"}" | grep -q '"success":true' \
-      || blad "oMLX nie przyjął pobierania. Pobierz model w oknie oMLX: $MODEL_REPO"
+      || blad "oMLX nie przyjął pobierania. Pobierz model w panelu oMLX (Models → Downloader): $MODEL_REPO"
     slad_dodaj model "$M"
     printf "  … pobieram "
     START=$(date +%s); OSTATNI=-1; ZMIANA=$START
@@ -259,12 +259,12 @@ etap5() {
       ST=$(omlx_api GET /admin/api/hf/tasks | tr '{' '\n' | grep "\"repo_id\":\"$MODEL_REPO\"" | tail -1)
       case "$ST" in
         *'"status":"completed"'*) echo "${G}gotowe${X}"; break ;;
-        *'"status":"failed"'*|*'"status":"error"'*) echo; blad "Pobieranie się nie udało (szczegóły w oknie oMLX)." ;;
+        *'"status":"failed"'*|*'"status":"error"'*) echo; blad "Pobieranie się nie udało (szczegóły w panelu oMLX: Models → Downloader)." ;;
       esac
       P=$(echo "$ST" | sed -n 's/.*"progress":\([0-9]*\).*/\1/p'); printf "\r  … pobieram %s%% " "${P:-0}"
       [ "${P:-0}" != "$OSTATNI" ] && { OSTATNI=${P:-0}; ZMIANA=$(date +%s); }
       if [ $(( $(date +%s) - ZMIANA )) -gt 600 ] || [ $(( $(date +%s) - START )) -gt 5400 ]; then
-        echo; blad "Pobieranie nie posuwa się od 10 minut (albo trwa już ponad 1,5 godziny). Sprawdź okno oMLX i uruchom ten etap jeszcze raz."
+        echo; blad "Pobieranie nie posuwa się od 10 minut (albo trwa już ponad 1,5 godziny). Sprawdź panel oMLX (Models → Downloader) i uruchom ten etap jeszcze raz."
       fi
       sleep 5
     done
@@ -369,7 +369,7 @@ stare_dane() {  # dane z poprzedniej instalacji mają hasła ze starego .env: z 
   echo "  (np. po usunięciu .env albo pobraniu repozytorium do nowego folderu), więc brama nie połączy się z bazą."
   echo "  To dane pokazowe: klucze zespołów, koszty i przebieg zapytań. Skrypt założy je od nowa."
   pytaj "Usunąć stare dane zestawu i zacząć od czystej bazy?" \
-    || blad "Bez tego brama nie wystartuje. Możesz też przywrócić stary plik .env, jeśli go masz."
+    || blad "Bez tego brama się nie uruchomi. Możesz też przywrócić stary plik .env, jeśli go masz."
   docker compose --profile narzedzia down --volumes >/dev/null 2>&1
   # wolumeny bez etykiet Compose (np. po przywróceniu stanu Dockera) „down” pomija: usuń je po nazwie
   docker volume ls -q | grep '^firmowe-ai_' | while read -r W; do docker volume rm "$W" >/dev/null 2>&1; done
@@ -445,7 +445,8 @@ case "${1:-}" in
   --menu) menu ;;
   "")
     echo "${B}Firmowe AI na Macu${X}: brama AI z ochroną danych i model lokalny, wszystko na tym komputerze."
-    echo "Przed każdym pobraniem i instalacją skrypt pyta o zgodę (odpowiedz „t”). Przerwiesz go w każdej chwili skrótem Ctrl+C."
+    echo "Docker Desktop i oMLX instalujesz sam ze stron producentów, a skrypt Cię przez to prowadzi. Przed każdym pobraniem"
+    echo "(model, obrazy kontenerów) skrypt pyta o zgodę: odpowiedz „t”. Przerwiesz go w każdej chwili skrótem Ctrl+C."
     etap1; etap2; etap3; etap4; etap5; etap6; menu ;;
   *) sed -n '2,10p' "$0"; exit 2 ;;
 esac

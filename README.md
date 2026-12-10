@@ -47,9 +47,9 @@ Wszystkie dalsze polecenia uruchamiasz w tym folderze.
 
 Skrypt przechodzi przez 7 etapów: sprawdzenie Maca, Docker Desktop, oMLX, konfiguracja, model, uruchomienie zestawu i menu pokazów. Aplikacji nie instaluje za Ciebie: Docker Desktop i oMLX pobierasz sam ze stron producentów. Skrypt otwiera właściwą stronę, mówi, który plik wybrać, czeka, aż skończysz, i sprawdza wynik (w przypadku oMLX także podpis wydawcy). Przed każdym innym pobraniem (model, obrazy kontenerów) mówi, co zrobi, i czeka na odpowiedź „t”. Etapy już ukończone pomija, więc można go uruchamiać wielokrotnie. Pojedynczy etap uruchomisz poleceniem `./instaluj.sh --etap N`, a samo menu poleceniem `./instaluj.sh --menu`.
 
-**Okna, które zobaczysz po drodze.** Kilka programów przy pierwszym uruchomieniu prosi o Twoją decyzję. Skrypt na nie czeka:
+**Okna i pytania, które zobaczysz po drodze.** Kilka programów przy pierwszym uruchomieniu prosi o Twoją decyzję, a skrypt na nią czeka:
 - **Narzędzia wiersza poleceń** (przy `git clone` na nowym Macu): zgódź się na instalację.
-- **Docker Desktop**: zaakceptuj umowę licencyjną, wybierz zalecane ustawienia (macOS poprosi o hasło do Maca), logowanie do konta Docker i ankietę możesz pominąć.
+- **Docker Desktop**: zaakceptuj umowę licencyjną, wybierz zalecane ustawienia (macOS poprosi o hasło do Maca). Logowanie do konta Docker i ankietę możesz pominąć.
 - **oMLX, okno powitalne**: kliknij „Get Started”, port i folder na modele zostaw domyślne, w polu „API Key” kliknij przycisk generowania losowego klucza, potem „Start Server”. Klucza nie musisz przepisywać: skrypt zapyta, czy może go odczytać z ustawień oMLX. Ten sam klucz jest hasłem do panelu oMLX.
 - **Pamięć na Macu z 16–24 GB**: Docker Desktop domyślnie zajmuje połowę pamięci Maca i wtedy dla modelu jej brakuje. Skrypt zaproponuje dwie zmiany: w etapie 2 pamięć Dockera 4 GB (Docker uruchomi się ponownie), w etapie 5 poziom rezerwy „Aggressive” w oMLX, dzięki któremu model może użyć prawie całej wolnej pamięci. Zgódź się na obie.
 
@@ -124,7 +124,7 @@ Brama wyłącza w modelu lokalnym tryb rozumowania (`enable_thinking: false` w `
 
 Sprawdziliśmy też dwa inne modele, ale nie polecamy ich jako domyślnych: Bielik 4.5B (najlepiej pisze po polsku, ale nie korzysta z narzędzi asystenta) i Gemma 4 E4B (dopytuje, zamiast działać). Do samych pokazów oba wystarczą.
 
-Zużycie pamięci w trakcie pracy (pomiar z 10.12.2026): kontenery razem ok. 2,1 GB (LiteLLM ok. 1 GB, Presidio ok. 0,6 GB, Phoenix ok. 0,5 GB, pozostałe poniżej 0,1 GB) plus model. Na Macu z 16 GB wystarcza to pod dwoma warunkami: Docker ma przydzielone 4 GB, a oMLX poziom rezerwy „Aggressive” (skrypt ustawia oba za Twoją zgodą). Przy domyślnych ustawieniach oMLX odmawia wczytania modelu, bo liczy, że brakuje mu pamięci.
+Zużycie pamięci w trakcie pracy (pomiar z 10.12.2026): kontenery razem ok. 2,1 GB (LiteLLM ok. 1 GB, Presidio ok. 0,6 GB, Phoenix ok. 0,5 GB, pozostałe poniżej 0,1 GB) plus model. Na Macu z 16 GB wystarcza to pod dwoma warunkami: Docker ma przydzielone 4 GB, a oMLX poziom rezerwy „Aggressive” (skrypt ustawia oba za Twoją zgodą). Przy domyślnych ustawieniach oMLX odmawia wczytania modelu, bo z jego wyliczeń wynika, że pamięci jest za mało.
 
 ## Jak to działa i czego nie robi
 
@@ -139,7 +139,7 @@ To materiał do nauki, a nie gotowe wdrożenie. Zestaw ułatwia spełnienie wymo
 ```bash
 ./stop.sh     # zatrzymuje zestaw, dane zostają; ponowne uruchomienie: docker compose up -d
 ./usun.sh     # usuwa kontenery, dane i obrazy zestawu (pyta o zgodę)
-./odinstaluj.sh   # odinstalowanie krok po kroku: cofa wszystko, co zrobił instalator
+./odinstaluj.sh   # odinstalowanie krok po kroku: cofa to, co zrobił instalator
 ```
 
 `./odinstaluj.sh` przechodzi przez kolejne kroki i przed każdym pyta o zgodę: kontenery, dane i obrazy zestawu, model pobrany do oMLX, ustawienia pamięci oMLX i Dockera (przywraca wartości sprzed instalacji), opencode i plik `.env`. Usuwa tylko to, co zrobił instalator (zapisuje to w pliku `.zainstalowane`). Jeśli Docker Desktop, oMLX albo opencode były na Macu wcześniej, zostają. Aplikacji Docker Desktop i oMLX skrypt nie usuwa sam: na końcu podaje, jak to zrobić.

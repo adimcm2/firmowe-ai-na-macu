@@ -130,7 +130,7 @@ PAMIEC=$(slad_get docker_pamiec_przed)
 if [ -z "$PAMIEC" ]; then
   info "Instalator nie zmieniał ustawień Dockera."
 elif udaj_brak docker || [ ! -f "$DOCKER_USTAWIENIA" ]; then
-  info "Nie widzę ustawień Docker Desktop. Pamięć zmienisz w Docker Desktop → Settings → Resources → Memory."
+  info "Nie ma pliku ustawień Docker Desktop. Pamięć zmienisz w Docker Desktop → Settings → Resources → Memory."
 else
   if [ "$PAMIEC" = domyslna ]; then OPIS="ustawienie domyślne (połowa pamięci Maca)"; else OPIS="$((PAMIEC / 1024)) GB"; fi
   if pytaj "Przywrócić pamięć Dockera sprzed instalacji: $OPIS? Docker uruchomi się ponownie (ok. minuty)."; then
